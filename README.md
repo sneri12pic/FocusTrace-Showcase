@@ -11,17 +11,27 @@
 
 <p align="center">
   <img src="assets/screenshots/midnight/dashboard.png" width="210" alt="Usage Bubbles dashboard in the Midnight theme" />
+  <img src="assets/screenshots/midnight/app-details.png" width="210" alt="App detail view in the Midnight theme" />
+  <img src="assets/screenshots/midnight/app-details-charts.png" width="210" alt="App detail charts in the Midnight theme" />
   <img src="assets/screenshots/midnight/restrictions.png" width="210" alt="Screen time patterns in the Midnight theme" />
-  <img src="assets/screenshots/midnight/journey.png" width="210" alt="Focus journey in the Midnight theme" />
+</p>
+<p align="center">
+  <img src="assets/screenshots/midnight/restriction-limit.png" width="210" alt="Restriction sheet with daily limit and unblocking difficulty in the Midnight theme" />
+  <img src="assets/screenshots/midnight/restriction-schedule.png" width="210" alt="Restriction sheet with schedule dial in the Midnight theme" />
   <img src="assets/screenshots/midnight/block.png" width="210" alt="Block screen in the Midnight theme" />
 </p>
 <p align="center">
+  <img src="assets/screenshots/midnight/close-to-limit.png" width="210" alt="Amber screen edge when close to a preferred time in the Midnight theme" />
+  <img src="assets/screenshots/midnight/over-limit-card.png" width="210" alt="Over-limit card with red screen edge in the Midnight theme" />
+</p>
+<p align="center">
+  <img src="assets/screenshots/midnight/journey.png" width="210" alt="Focus journey in the Midnight theme" />
   <img src="assets/screenshots/midnight/reports.png" width="210" alt="Reports in the Midnight theme" />
   <img src="assets/screenshots/midnight/check-in.png" width="210" alt="Daily check-in in the Midnight theme" />
   <img src="assets/screenshots/midnight/break.png" width="210" alt="Take a break in the Midnight theme" />
 </p>
 
-<p align="center"><sub>Midnight theme. Dashboard, screen time patterns, Focus journey, block screen, reports, daily check-in and Take a break. Screenshots from a development build on a real phone.</sub></p>
+<p align="center"><sub>Midnight theme. Dashboard, app detail, screen time patterns, the restriction sheet (daily limit, schedule, unblocking difficulty), block screen, the amber and red edge with the over-limit card, Focus journey, reports, daily check-in and Take a break. Screenshots from a development build on a real phone.</sub></p>
 
 ---
 
@@ -65,17 +75,24 @@ Everything runs on the phone. There is no account and nothing is uploaded.
 
 ## Themes
 
-The same seven screens in the other three themes.
+The same screens in the other three themes.
 
 ### Peach Rose
 
 <p align="center">
   <img src="assets/screenshots/peach-rose/dashboard.png" width="200" alt="Usage Bubbles dashboard in the Peach Rose theme" />
+  <img src="assets/screenshots/peach-rose/app-details.png" width="200" alt="App detail view in the Peach Rose theme" />
+  <img src="assets/screenshots/peach-rose/app-details-charts.png" width="200" alt="App detail charts in the Peach Rose theme" />
   <img src="assets/screenshots/peach-rose/restrictions.png" width="200" alt="Screen time patterns in the Peach Rose theme" />
-  <img src="assets/screenshots/peach-rose/journey.png" width="200" alt="Focus journey in the Peach Rose theme" />
-  <img src="assets/screenshots/peach-rose/block.png" width="200" alt="Block screen in the Peach Rose theme" />
 </p>
 <p align="center">
+  <img src="assets/screenshots/peach-rose/restriction-limit.png" width="200" alt="Restriction sheet with daily limit and unblocking difficulty in the Peach Rose theme" />
+  <img src="assets/screenshots/peach-rose/restriction-schedule.png" width="200" alt="Restriction sheet with schedule dial in the Peach Rose theme" />
+  <img src="assets/screenshots/peach-rose/block.png" width="200" alt="Block screen in the Peach Rose theme" />
+  <img src="assets/screenshots/peach-rose/over-limit-card.png" width="200" alt="Over-limit card with red screen edge in the Peach Rose theme" />
+</p>
+<p align="center">
+  <img src="assets/screenshots/peach-rose/journey.png" width="200" alt="Focus journey in the Peach Rose theme" />
   <img src="assets/screenshots/peach-rose/reports.png" width="200" alt="Reports in the Peach Rose theme" />
   <img src="assets/screenshots/peach-rose/check-in.png" width="200" alt="Daily check-in in the Peach Rose theme" />
   <img src="assets/screenshots/peach-rose/break.png" width="200" alt="Take a break in the Peach Rose theme" />
@@ -85,11 +102,18 @@ The same seven screens in the other three themes.
 
 <p align="center">
   <img src="assets/screenshots/sage/dashboard.png" width="200" alt="Usage Bubbles dashboard in the Sage theme" />
+  <img src="assets/screenshots/sage/app-details.png" width="200" alt="App detail view in the Sage theme" />
+  <img src="assets/screenshots/sage/app-details-charts.png" width="200" alt="App detail charts in the Sage theme" />
   <img src="assets/screenshots/sage/restrictions.png" width="200" alt="Screen time patterns in the Sage theme" />
-  <img src="assets/screenshots/sage/journey.png" width="200" alt="Focus journey in the Sage theme" />
-  <img src="assets/screenshots/sage/block.png" width="200" alt="Block screen in the Sage theme" />
 </p>
 <p align="center">
+  <img src="assets/screenshots/sage/restriction-limit.png" width="200" alt="Restriction sheet with daily limit and unblocking difficulty in the Sage theme" />
+  <img src="assets/screenshots/sage/restriction-schedule.png" width="200" alt="Restriction sheet with schedule dial in the Sage theme" />
+  <img src="assets/screenshots/sage/block.png" width="200" alt="Block screen in the Sage theme" />
+  <img src="assets/screenshots/sage/over-limit-card.png" width="200" alt="Over-limit card with red screen edge in the Sage theme" />
+</p>
+<p align="center">
+  <img src="assets/screenshots/sage/journey.png" width="200" alt="Focus journey in the Sage theme" />
   <img src="assets/screenshots/sage/reports.png" width="200" alt="Reports in the Sage theme" />
   <img src="assets/screenshots/sage/check-in.png" width="200" alt="Daily check-in in the Sage theme" />
   <img src="assets/screenshots/sage/break.png" width="200" alt="Take a break in the Sage theme" />
@@ -99,11 +123,18 @@ The same seven screens in the other three themes.
 
 <p align="center">
   <img src="assets/screenshots/paper/dashboard.png" width="200" alt="Usage Bubbles dashboard in the Paper theme" />
+  <img src="assets/screenshots/paper/app-details.png" width="200" alt="App detail view in the Paper theme" />
+  <img src="assets/screenshots/paper/app-details-charts.png" width="200" alt="App detail charts in the Paper theme" />
   <img src="assets/screenshots/paper/restrictions.png" width="200" alt="Screen time patterns in the Paper theme" />
-  <img src="assets/screenshots/paper/journey.png" width="200" alt="Focus journey in the Paper theme" />
-  <img src="assets/screenshots/paper/block.png" width="200" alt="Block screen in the Paper theme" />
 </p>
 <p align="center">
+  <img src="assets/screenshots/paper/restriction-limit.png" width="200" alt="Restriction sheet with daily limit and unblocking difficulty in the Paper theme" />
+  <img src="assets/screenshots/paper/restriction-schedule.png" width="200" alt="Restriction sheet with schedule dial in the Paper theme" />
+  <img src="assets/screenshots/paper/block.png" width="200" alt="Block screen in the Paper theme" />
+  <img src="assets/screenshots/paper/over-limit-card.png" width="200" alt="Over-limit card with red screen edge in the Paper theme" />
+</p>
+<p align="center">
+  <img src="assets/screenshots/paper/journey.png" width="200" alt="Focus journey in the Paper theme" />
   <img src="assets/screenshots/paper/reports.png" width="200" alt="Reports in the Paper theme" />
   <img src="assets/screenshots/paper/check-in.png" width="200" alt="Daily check-in in the Paper theme" />
   <img src="assets/screenshots/paper/break.png" width="200" alt="Take a break in the Paper theme" />
