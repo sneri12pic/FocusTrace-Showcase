@@ -1,0 +1,151 @@
+<p align="center">
+  <img src="assets/branding/focustrace-icon-1024.png" width="112" alt="FocusTrace logo: a stepped path rising to a dot" />
+</p>
+
+<h1 align="center">FocusTrace</h1>
+
+<p align="center">
+  A calm, local-first screen-time app for Android.<br />
+  See where your time goes, set the limits you choose, and build habits that feel right for you.
+</p>
+
+<p align="center">
+  <img src="assets/screenshots/peach-rose/dashboard.png" width="220" alt="Usage Bubbles dashboard in the Peach Rose theme" />
+  <img src="assets/screenshots/midnight/restrictions.png" width="220" alt="Restrictions screen with the screen time patterns timeline in the Midnight theme" />
+  <img src="assets/screenshots/sage/journey.png" width="220" alt="Focus journey tab in the Sage theme" />
+  <img src="assets/screenshots/peach-rose/break.png" width="220" alt="Take a break screen in the Peach Rose theme" />
+</p>
+
+<p align="center"><sub>Screenshots from a development build on a real phone. Status bars are cropped.</sub></p>
+
+---
+
+> This repository is a public product and engineering showcase. FocusTrace is developed independently and its source code is proprietary. Nothing here is open source; see [LICENSE](LICENSE).
+
+## Why FocusTrace
+
+Most screen-time tools treat the phone as something to fight: hard locks, streaks to protect, red numbers that make you feel worse. That approach tends to work for a week and then gets switched off.
+
+FocusTrace starts from a different question: what would help you use your phone the way you actually want to? It shows your usage honestly, lets you decide what "too much" means for you, and nudges gently before it ever blocks. Blocking is there when you ask for it, never as the default.
+
+Everything runs on the phone. There is no account and nothing is uploaded.
+
+## What it does
+
+**Understand your usage**
+- Usage Bubbles dashboard: today's apps at a glance, where bigger bubbles mean more time.
+- Per-app details with daily, weekly and monthly charts, a 24-hour usage clock and a calendar heat map.
+- App categories (entertainment, productivity, communication and more) with a category breakdown.
+- Screen time patterns: a timeline of when in the day you used your phone.
+- Reports for a week, month, year or a custom range, with peak usage times and a usage breakdown.
+
+**Stay in control, on your terms**
+- Preferred usage time: a soft daily target for an app or category. An amber screen edge appears when you are close, a red one once you are past it. Nothing is blocked.
+- An awareness card when you open an app that is near or over its preferred time.
+- Restrictions when you want them: immediate blocks, schedules, daily limits and routines that share one daily allowance across several apps, with a choice of how hard it is to unblock.
+- Quick block: swipe an app card to pause it for a while.
+- A block screen that suggests somewhere else to go instead of just saying no.
+- Take a break: an optional reminder after a long continuous session in the apps you care about.
+
+**Reflect and grow**
+- A daily check-in ("How did today feel?") and a weekly reflection.
+- Focus journey: a weekly view of how you felt, days within your goals, and milestones you reached.
+- Opt-in reminders with quiet hours and a cap of three a day.
+
+**Yours to keep**
+- Four themes: Peach Rose, Midnight, Sage and Paper.
+- Seven languages: English, German, Spanish, French, Japanese, Brazilian Portuguese and Ukrainian.
+- Portable JSON backup and restore.
+- A home screen widget.
+
+## Themes
+
+| Peach Rose | Midnight | Sage | Paper |
+|---|---|---|---|
+| <img src="assets/screenshots/peach-rose/journey.png" width="190" alt="Focus journey in Peach Rose" /> | <img src="assets/screenshots/midnight/dashboard.png" width="190" alt="Dashboard in Midnight" /> | <img src="assets/screenshots/sage/check-in.png" width="190" alt="Daily check-in in Sage" /> | <img src="assets/screenshots/paper/dashboard.png" width="190" alt="Dashboard in Paper" /> |
+| <img src="assets/screenshots/peach-rose/reports.png" width="190" alt="Reports in Peach Rose" /> | <img src="assets/screenshots/midnight/break.png" width="190" alt="Take a break in Midnight" /> | <img src="assets/screenshots/sage/dashboard.png" width="190" alt="Dashboard in Sage" /> | <img src="assets/screenshots/paper/reports.png" width="190" alt="Reports in Paper" /> |
+
+Each theme is a complete palette, not a tint: every screen, chart, category colour and overlay is defined for all four. More in [design philosophy](docs/design-philosophy.md).
+
+## Design philosophy
+
+FocusTrace is built around autonomy rather than control:
+
+- **You choose the goal.** Preferred times are targets you set, not limits imposed on you.
+- **Gentle before strict.** Awareness comes first (a glance at your usage, a soft edge, a card). Blocking is opt-in.
+- **Honest numbers.** No guilt-inducing scores. Missing data shows as "No data", never a made-up percentage.
+- **Progress, not punishment.** The journey and check-ins focus on how you felt and what helped, not on streaks you can lose.
+- **Calm by design.** Colour is reserved for meaning. Surfaces stay quiet.
+
+Read more in [docs/design-philosophy.md](docs/design-philosophy.md).
+
+## Technology
+
+| Area | Stack |
+|---|---|
+| App UI | Flutter (Dart), Material 3, Riverpod |
+| Local storage | SQLite with versioned schema migrations |
+| Android integration | Kotlin: UsageStats tracking, a foreground enforcement service, block and break screens, overlays, WorkManager jobs, home screen widget |
+| Localisation | Flutter ARB localisation, 7 languages |
+| Quality | Flutter unit and widget tests, Android JVM unit tests, Android lint, CI on every push |
+
+The Flutter app has a deliberately small dependency footprint: state management, SQLite, internationalisation and a handful of platform helpers.
+
+## Architecture
+
+```mermaid
+flowchart LR
+    subgraph Flutter["Flutter app"]
+        UI["Screens and widgets"] --> VM["View models (Riverpod)"]
+        VM --> Repo["Repositories"]
+        Repo --> DB[("SQLite on device")]
+    end
+    subgraph Android["Android native (Kotlin)"]
+        US["UsageStats"] --> Svc["Enforcement service"]
+        Svc --> Block["Block and break screens"]
+        Svc --> Nudge["Nudges and awareness overlay"]
+        Jobs["Background snapshots"] --> US
+        Boot["Restart after reboot or update"] --> Svc
+    end
+    Repo <-- "platform channels" --> US
+    Repo -- "rules" --> Svc
+```
+
+Tracking, nudges and blocking work entirely on the device, with no network and without the Flutter UI running. More in [docs/architecture.md](docs/architecture.md).
+
+## Engineering highlights
+
+Measured on one physical Android device with debug builds; these are device experiments, not universal guarantees.
+
+| Measurement (median) | Before | After | Change |
+|---|---:|---:|---:|
+| Usage events processed per enforcement tick | 3,432 | 4 | -99.9% |
+| Usage query and processing time per tick | 35.0 ms | 3.6 ms | -89.6% |
+| Dashboard open to first chart frame | 1,341 ms | 791 ms | -41.0% |
+| App icon placeholder time, cold launch | 1,027 ms | 577 ms | -43.9% |
+
+- **Incremental usage processing:** the enforcement loop processes only new usage events instead of replaying the whole day every second.
+- **Cache-first dashboard:** the last saved snapshot appears immediately while live data refreshes in the background. The measured trade-off: live data now completes later.
+- **Tracking reliability:** fixes for delayed Android events, app switches without a background event, midnight, device restarts and app updates, each backed by regression tests.
+- **Historical recovery:** usage Android still keeps from before installation can be imported, and is marked as approximate.
+
+Case studies with constraints, trade-offs and limits: [docs/engineering.md](docs/engineering.md). How it is tested: [docs/testing.md](docs/testing.md).
+
+## Privacy
+
+- Usage data is stored only on your phone, in a local database.
+- No account, no analytics, no ads, nothing uploaded.
+- FocusTrace reads which apps you used and for how long. It does not read screen content, messages, keystrokes, browser history or the clipboard.
+- You can export a backup, and clear all local data, at any time.
+
+More in [docs/privacy.md](docs/privacy.md).
+
+## Status
+
+FocusTrace is in closed testing on Android. A public Google Play listing is not available yet. Features in development that are not part of the first release are listed separately in [docs/architecture.md](docs/architecture.md#experimental-and-unreleased).
+
+## About
+
+FocusTrace is designed and developed independently by Stepan Demianenko. The implementation is proprietary; this repository contains only public product material, documentation and screenshots.
+
+Copyright © 2026 Stepan Demianenko. All rights reserved. See [LICENSE](LICENSE).
