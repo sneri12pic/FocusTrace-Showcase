@@ -10,17 +10,18 @@
 </p>
 
 <p align="center">
-  <img src="assets/screenshots/midnight/dashboard.png" width="250" alt="Usage Bubbles dashboard in the Midnight theme" />
-  <img src="assets/screenshots/midnight/restrictions.png" width="250" alt="Screen time patterns in the Midnight theme" />
-  <img src="assets/screenshots/midnight/journey.png" width="250" alt="Focus journey in the Midnight theme" />
+  <img src="assets/screenshots/midnight/dashboard.png" width="210" alt="Usage Bubbles dashboard in the Midnight theme" />
+  <img src="assets/screenshots/midnight/restrictions.png" width="210" alt="Screen time patterns in the Midnight theme" />
+  <img src="assets/screenshots/midnight/journey.png" width="210" alt="Focus journey in the Midnight theme" />
+  <img src="assets/screenshots/midnight/block.png" width="210" alt="Block screen in the Midnight theme" />
 </p>
 <p align="center">
-  <img src="assets/screenshots/midnight/reports.png" width="250" alt="Reports in the Midnight theme" />
-  <img src="assets/screenshots/midnight/check-in.png" width="250" alt="Daily check-in in the Midnight theme" />
-  <img src="assets/screenshots/midnight/break.png" width="250" alt="Take a break in the Midnight theme" />
+  <img src="assets/screenshots/midnight/reports.png" width="210" alt="Reports in the Midnight theme" />
+  <img src="assets/screenshots/midnight/check-in.png" width="210" alt="Daily check-in in the Midnight theme" />
+  <img src="assets/screenshots/midnight/break.png" width="210" alt="Take a break in the Midnight theme" />
 </p>
 
-<p align="center"><sub>Midnight theme. Dashboard, screen time patterns, Focus journey, reports, daily check-in and Take a break. Screenshots from a development build on a real phone.</sub></p>
+<p align="center"><sub>Midnight theme. Dashboard, screen time patterns, Focus journey, block screen, reports, daily check-in and Take a break. Screenshots from a development build on a real phone.</sub></p>
 
 ---
 
@@ -64,45 +65,48 @@ Everything runs on the phone. There is no account and nothing is uploaded.
 
 ## Themes
 
-The same six screens in the other three themes.
+The same seven screens in the other three themes.
 
 ### Peach Rose
 
 <p align="center">
-  <img src="assets/screenshots/peach-rose/dashboard.png" width="220" alt="Usage Bubbles dashboard in the Peach Rose theme" />
-  <img src="assets/screenshots/peach-rose/restrictions.png" width="220" alt="Screen time patterns in the Peach Rose theme" />
-  <img src="assets/screenshots/peach-rose/journey.png" width="220" alt="Focus journey in the Peach Rose theme" />
+  <img src="assets/screenshots/peach-rose/dashboard.png" width="200" alt="Usage Bubbles dashboard in the Peach Rose theme" />
+  <img src="assets/screenshots/peach-rose/restrictions.png" width="200" alt="Screen time patterns in the Peach Rose theme" />
+  <img src="assets/screenshots/peach-rose/journey.png" width="200" alt="Focus journey in the Peach Rose theme" />
+  <img src="assets/screenshots/peach-rose/block.png" width="200" alt="Block screen in the Peach Rose theme" />
 </p>
 <p align="center">
-  <img src="assets/screenshots/peach-rose/reports.png" width="220" alt="Reports in the Peach Rose theme" />
-  <img src="assets/screenshots/peach-rose/check-in.png" width="220" alt="Daily check-in in the Peach Rose theme" />
-  <img src="assets/screenshots/peach-rose/break.png" width="220" alt="Take a break in the Peach Rose theme" />
+  <img src="assets/screenshots/peach-rose/reports.png" width="200" alt="Reports in the Peach Rose theme" />
+  <img src="assets/screenshots/peach-rose/check-in.png" width="200" alt="Daily check-in in the Peach Rose theme" />
+  <img src="assets/screenshots/peach-rose/break.png" width="200" alt="Take a break in the Peach Rose theme" />
 </p>
 
 ### Sage
 
 <p align="center">
-  <img src="assets/screenshots/sage/dashboard.png" width="220" alt="Usage Bubbles dashboard in the Sage theme" />
-  <img src="assets/screenshots/sage/restrictions.png" width="220" alt="Screen time patterns in the Sage theme" />
-  <img src="assets/screenshots/sage/journey.png" width="220" alt="Focus journey in the Sage theme" />
+  <img src="assets/screenshots/sage/dashboard.png" width="200" alt="Usage Bubbles dashboard in the Sage theme" />
+  <img src="assets/screenshots/sage/restrictions.png" width="200" alt="Screen time patterns in the Sage theme" />
+  <img src="assets/screenshots/sage/journey.png" width="200" alt="Focus journey in the Sage theme" />
+  <img src="assets/screenshots/sage/block.png" width="200" alt="Block screen in the Sage theme" />
 </p>
 <p align="center">
-  <img src="assets/screenshots/sage/reports.png" width="220" alt="Reports in the Sage theme" />
-  <img src="assets/screenshots/sage/check-in.png" width="220" alt="Daily check-in in the Sage theme" />
-  <img src="assets/screenshots/sage/break.png" width="220" alt="Take a break in the Sage theme" />
+  <img src="assets/screenshots/sage/reports.png" width="200" alt="Reports in the Sage theme" />
+  <img src="assets/screenshots/sage/check-in.png" width="200" alt="Daily check-in in the Sage theme" />
+  <img src="assets/screenshots/sage/break.png" width="200" alt="Take a break in the Sage theme" />
 </p>
 
 ### Paper
 
 <p align="center">
-  <img src="assets/screenshots/paper/dashboard.png" width="220" alt="Usage Bubbles dashboard in the Paper theme" />
-  <img src="assets/screenshots/paper/restrictions.png" width="220" alt="Screen time patterns in the Paper theme" />
-  <img src="assets/screenshots/paper/journey.png" width="220" alt="Focus journey in the Paper theme" />
+  <img src="assets/screenshots/paper/dashboard.png" width="200" alt="Usage Bubbles dashboard in the Paper theme" />
+  <img src="assets/screenshots/paper/restrictions.png" width="200" alt="Screen time patterns in the Paper theme" />
+  <img src="assets/screenshots/paper/journey.png" width="200" alt="Focus journey in the Paper theme" />
+  <img src="assets/screenshots/paper/block.png" width="200" alt="Block screen in the Paper theme" />
 </p>
 <p align="center">
-  <img src="assets/screenshots/paper/reports.png" width="220" alt="Reports in the Paper theme" />
-  <img src="assets/screenshots/paper/check-in.png" width="220" alt="Daily check-in in the Paper theme" />
-  <img src="assets/screenshots/paper/break.png" width="220" alt="Take a break in the Paper theme" />
+  <img src="assets/screenshots/paper/reports.png" width="200" alt="Reports in the Paper theme" />
+  <img src="assets/screenshots/paper/check-in.png" width="200" alt="Daily check-in in the Paper theme" />
+  <img src="assets/screenshots/paper/break.png" width="200" alt="Take a break in the Paper theme" />
 </p>
 
 Each theme is a complete palette, not a tint: every screen, chart, category colour and overlay is defined for all four. More in [design philosophy](docs/design-philosophy.md).
