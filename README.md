@@ -12,6 +12,18 @@
 > FocusTrace is a real, working Android app, currently in closed testing on Google Play. Its source code lives in a private repository. This repository is a public showcase of the product and its engineering: screenshots from the actual app, architecture, case studies and test results. Nothing here is open source; see [LICENSE](LICENSE).
 
 <p align="center">
+  <img src="https://img.shields.io/badge/Flutter-02569B?style=flat-square&logo=flutter&logoColor=white" alt="Flutter" />
+  <img src="https://img.shields.io/badge/Dart-0175C2?style=flat-square&logo=dart&logoColor=white" alt="Dart" />
+  <img src="https://img.shields.io/badge/Kotlin-7F52FF?style=flat-square&logo=kotlin&logoColor=white" alt="Kotlin" />
+  <img src="https://img.shields.io/badge/Android-34A853?style=flat-square&logo=android&logoColor=white" alt="Android" />
+  <img src="https://img.shields.io/badge/Riverpod-00B4AB?style=flat-square" alt="Riverpod" />
+  <img src="https://img.shields.io/badge/SQLite-003B57?style=flat-square&logo=sqlite&logoColor=white" alt="SQLite" />
+  <img src="https://img.shields.io/badge/Material%203-757575?style=flat-square&logo=materialdesign&logoColor=white" alt="Material 3" />
+  <img src="https://img.shields.io/badge/Gradle-02303A?style=flat-square&logo=gradle&logoColor=white" alt="Gradle" />
+  <img src="https://img.shields.io/badge/GitHub%20Actions-2088FF?style=flat-square&logo=githubactions&logoColor=white" alt="GitHub Actions" />
+</p>
+
+<p align="center">
   <img src="assets/screenshots/midnight/dashboard.png" width="210" alt="Usage Bubbles dashboard in the Midnight theme" />
   <img src="assets/screenshots/midnight/app-details.png" width="210" alt="App detail view in the Midnight theme" />
   <img src="assets/screenshots/midnight/app-details-charts.png" width="210" alt="App detail charts in the Midnight theme" />
