@@ -35,7 +35,7 @@
 
 ---
 
-> This repository is a public product and engineering showcase. FocusTrace is developed independently and its source code is proprietary. Nothing here is open source; see [LICENSE](LICENSE).
+> FocusTrace is a real, working Android app, currently in closed testing on Google Play. Its source code lives in a private repository. This repository is a public showcase of the product and its engineering: screenshots from the actual app, architecture, case studies and test results. Nothing here is open source; see [LICENSE](LICENSE).
 
 ## Why FocusTrace
 
