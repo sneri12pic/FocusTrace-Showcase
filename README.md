@@ -9,6 +9,8 @@
   See where your time goes, set the limits you choose, and build habits that feel right for you.
 </p>
 
+> FocusTrace is a real, working Android app, currently in closed testing on Google Play. Its source code lives in a private repository. This repository is a public showcase of the product and its engineering: screenshots from the actual app, architecture, case studies and test results. Nothing here is open source; see [LICENSE](LICENSE).
+
 <p align="center">
   <img src="assets/screenshots/midnight/dashboard.png" width="210" alt="Usage Bubbles dashboard in the Midnight theme" />
   <img src="assets/screenshots/midnight/app-details.png" width="210" alt="App detail view in the Midnight theme" />
@@ -34,8 +36,6 @@
 <p align="center"><sub>Midnight theme. Dashboard, app detail, screen time patterns, the restriction sheet (daily limit, schedule, unblocking difficulty), block screen, the amber and red edge with the over-limit card, Focus journey, reports, daily check-in and Take a break. Screenshots from a development build on a real phone.</sub></p>
 
 ---
-
-> FocusTrace is a real, working Android app, currently in closed testing on Google Play. Its source code lives in a private repository. This repository is a public showcase of the product and its engineering: screenshots from the actual app, architecture, case studies and test results. Nothing here is open source; see [LICENSE](LICENSE).
 
 ## Why FocusTrace
 
