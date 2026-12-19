@@ -3,64 +3,77 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>FocusTrace · Product evolution</title>
-<meta name="description" content="Seventeen builds of FocusTrace, a calm, local-first screen-time app for Android, from August to December 2026 across dashboards, check-ins, reports and Journey.">
+<title>FocusTrace · Product Evolution</title>
+<meta name="description" content="How FocusTrace evolved across 17 Android builds from August to December 2026: compare core screens side by side or browse the key product turning points.">
 <meta name="color-scheme" content="dark light">
 <meta name="theme-color" content="#070a10" media="(prefers-color-scheme: dark)">
 <meta name="theme-color" content="#f5f7fa" media="(prefers-color-scheme: light)">
-<meta property="og:title" content="FocusTrace · Product evolution">
-<meta property="og:description" content="Watch a screen-time app grow up over 17 builds, from v1.0.5 to dev 139.">
+<meta property="og:title" content="FocusTrace · Product Evolution">
+<meta property="og:description" content="From tracking time to asking how it felt — explore 17 builds of FocusTrace.">
 <meta property="og:image" content="https://sneri12pic.github.io/FocusTrace-Showcase/progression/img/full/12-checkin-dashboard.webp">
 <link rel="icon" href="img/icon.png">
 <link rel="stylesheet" href="progression.css">
 </head>
 <body>
-<a class="skip" href="#compare">Skip to the comparison</a>
+<a class="skip" href="#compare">Skip to screen comparison</a>
 
-<header class="top">
+<header class="top" id="topBar">
   <div class="wrap bar">
-    <a class="brand" href="https://github.com/sneri12pic/FocusTrace-Showcase">
-      <img src="img/icon.png" width="32" height="32" alt="">
+    <a class="brand" id="brandLink" href="https://github.com/sneri12pic/FocusTrace-Showcase">
+      <img src="img/icon.png" width="30" height="30" alt="">
       <span>FocusTrace</span>
     </a>
-    <nav class="top-nav" aria-label="Sections">
-      <a href="#compare">Explore</a>
-      <a href="#timeline">Timeline</a>
-      <a href="#m-12">Check-in</a>
-      <a class="back" href="https://github.com/sneri12pic/FocusTrace-Showcase">Showcase ↗</a>
+    <nav class="top-nav" aria-label="Page sections">
+      <a href="#compare" id="navCompare">Compare</a>
+      <a href="#timeline" id="navTimeline">Highlights</a>
+      <a href="#m-12" id="navCheckin">Check-in</a>
+      <a class="ext" id="navRepo" href="https://github.com/sneri12pic/FocusTrace-Showcase">Repo&nbsp;<span aria-hidden="true">↗</span></a>
+      <button type="button" class="theme-btn" id="themeToggle" aria-label="Switch colour theme" title="Switch dark / light theme">
+        <svg class="ic-sun" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2v2.5M12 19.5V22M4.9 4.9l1.8 1.8M17.3 17.3l1.8 1.8M2 12h2.5M19.5 12H22M4.9 19.1l1.8-1.8M17.3 6.7l1.8-1.8"/></svg>
+        <svg class="ic-moon" viewBox="0 0 24 24" aria-hidden="true"><path d="M20.5 14.5A8.5 8.5 0 0 1 9.5 3.5a8.5 8.5 0 1 0 11 11Z"/></svg>
+      </button>
     </nav>
   </div>
 </header>
 
 <main>
   <section class="hero">
-    <div class="wrap hero-row">
-      <div>
-        <p class="eyebrow">Aug → Dec 2026 · 17 builds</p>
-        <h1>FocusTrace in 17 builds</h1>
-      </div>
-      <p class="lede">From tracking time to asking how it felt. Pick a milestone to see its feature, or use the arrows to compare one screen.</p>
+    <div class="wrap hero-inner">
+      <p class="eyebrow">Product evolution · Aug – Dec 2026 · 17 builds</p>
+      <h1>From tracking time to asking how it felt.</h1>
+      <p class="lede">Compare how FocusTrace’s core screens matured from first prototype to today, or scan the turning points below.</p>
     </div>
   </section>
 
   <section class="explore" id="compare" aria-labelledby="compare-title">
-    <div class="wrap explore-wrap">
-      <img class="peek" data-peek src="img/art/peek-midnight.webp" width="378" height="246" alt="" aria-hidden="true">
+    <div class="wrap">
       <div class="explore-head">
-        <h2 id="compare-title">Explore the evolution</h2>
-        <div class="tools">
-          <div class="seg screens" id="tabs" role="group" aria-label="Screen"></div>
-          <select id="features" aria-label="Explore more screens"><option value="" disabled>More screens</option></select>
+        <div class="explore-title-group">
+          <h2 id="compare-title" class="sr-only">Compare builds side by side</h2>
+          <div class="seg screens" id="tabs" role="group" aria-label="Core screen to compare"></div>
+        </div>
+        <div class="explore-actions">
+          <button type="button" class="action-pill" id="playBtn" aria-pressed="false">
+            <span class="play-ic" aria-hidden="true">▶</span>
+            <span id="playLabel">Play 17 builds</span>
+          </button>
+          <button type="button" class="action-pill ghost" id="resetBtn" hidden>Reset</button>
         </div>
       </div>
-      <div id="variants" role="group" aria-label="Screen options"></div>
-      <div class="explore-grid">
-        <ol class="rail" id="rail" aria-label="Builds, oldest first"></ol>
-        <div class="seg sides" id="sides" role="group" aria-label="Which build to show">
-          <button type="button" data-side="0" aria-pressed="true">Before</button>
-          <button type="button" data-side="1" aria-pressed="false">After</button>
+
+      <div class="compare-shell">
+        <img class="peek" data-peek src="img/art/peek-midnight.webp" width="378" height="246" alt="" aria-hidden="true">
+        <div class="compare-card">
+          <div class="pair" id="pair"></div>
+
+          <div class="scrubber" aria-label="Build timeline scrubber">
+            <div class="scrub-meta">
+              <span class="scrub-hint">Click any dot on the timeline to update <strong>After</strong></span>
+              <span class="scrub-span" id="scrubSpan"></span>
+            </div>
+            <ol class="rail" id="rail" aria-label="17 builds from August to December 2026"></ol>
+          </div>
         </div>
-        <div class="pair" id="pair"></div>
       </div>
       <p class="sr-only" id="announce" aria-live="polite"></p>
     </div>
@@ -68,23 +81,42 @@
 
   <section class="timeline" id="timeline" aria-labelledby="timeline-title">
     <div class="wrap">
-      <h2 id="timeline-title">What changed, and when</h2>
-      <ol class="milestones" id="list"></ol>
+      <div class="story-head">
+        <div>
+          <h2 id="timeline-title">Key turning points</h2>
+          <p class="story-sub">Nine product leaps across four chapters — expand intermediate builds or engineering notes anytime.</p>
+        </div>
+        <div class="seg view-toggle" id="viewMode" role="group" aria-label="Timeline detail level">
+          <button type="button" id="btnHighlights" data-mode="highlights" aria-pressed="true">Highlights (9)</button>
+          <button type="button" id="btnAllBuilds" data-mode="all" aria-pressed="false">All 17 builds</button>
+        </div>
+      </div>
+
+      <div class="chapters" id="list"></div>
     </div>
   </section>
 </main>
 
 <footer class="foot">
-  <div class="wrap foot-grid">
-    <div>
-      <h2>How these screenshots were made</h2>
-      <p>The historical Midnight dashboards show Yesterday on an Android 14 emulator with the same simulated usage. Select Midnight on the latest dashboard for a matched comparison.</p>
-      <p>Today, check-in and quick block use a separate dev 139 Peach Rose session. Standalone examples from the showcase are labelled where their build is unknown. Dates identify milestones.</p>
+  <div class="wrap foot-inner">
+    <div class="foot-top">
+      <p class="foot-copy">
+        <strong>FocusTrace</strong> · Copyright © 2026 Stepan Demianenko. All rights reserved.
+      </p>
+      <nav class="foot-links" aria-label="Documentation links">
+        <a href="https://github.com/sneri12pic/FocusTrace-Showcase">Showcase</a>
+        <a href="https://github.com/sneri12pic/FocusTrace-Showcase/blob/main/docs/design-philosophy.md">Design philosophy</a>
+        <a href="https://github.com/sneri12pic/FocusTrace-Showcase/blob/main/docs/engineering.md">Engineering</a>
+        <a href="https://github.com/sneri12pic/FocusTrace-Showcase/blob/main/LICENSE">Licence</a>
+      </nav>
     </div>
-    <div>
-      <p>Dates refer to development builds. PR numbers point to private source history. See the <a href="https://github.com/sneri12pic/FocusTrace-Showcase/blob/main/docs/engineering.md">engineering case studies</a> for measurements.</p>
-      <p class="fine"><a href="https://github.com/sneri12pic/FocusTrace-Showcase">FocusTrace showcase</a> · Copyright © 2026 Stepan Demianenko. All rights reserved. Screenshots, the FocusTrace name, the Quiet Path logo and the illustrations may not be reused. See the <a href="https://github.com/sneri12pic/FocusTrace-Showcase/blob/main/LICENSE">licence</a>.</p>
-    </div>
+    <details class="foot-method" id="methodologyDetails">
+      <summary>How these screenshots were made &amp; usage rights</summary>
+      <div class="foot-method-body">
+        <p>Historical Midnight screens show Yesterday on an Android 14 emulator with identical simulated usage so builds compare directly. On the latest Dashboard, switch between <em>Midnight (matched)</em> and <em>Today (Peach Rose)</em> to view either the matched historical benchmark or the dev 139 daily check-in session.</p>
+        <p>Dates identify development builds; pull request numbers refer to private source history. Screenshots, the FocusTrace name, the Quiet Path logo and illustrations may not be reused.</p>
+      </div>
+    </details>
   </div>
 </footer>
 
@@ -93,12 +125,12 @@
     <img id="zoomImg" alt="">
     <figcaption id="zoomCap"></figcaption>
   </figure>
-  <button type="button" class="z-prev" id="zoomPrev" aria-label="Previous">‹</button>
-  <button type="button" class="z-next" id="zoomNext" aria-label="Next">›</button>
-  <button type="button" class="z-close" id="zoomClose" aria-label="Close">×</button>
+  <button type="button" class="z-prev" id="zoomPrev" aria-label="Previous screenshot">‹</button>
+  <button type="button" class="z-next" id="zoomNext" aria-label="Next screenshot">›</button>
+  <button type="button" class="z-close" id="zoomClose" aria-label="Close enlarged view">×</button>
 </dialog>
 
-<noscript><p class="wrap">This page needs JavaScript to show the timeline. The screenshots are also in the <a href="https://github.com/sneri12pic/FocusTrace-Showcase">showcase repository</a>.</p></noscript>
+<noscript><p class="wrap noscript-msg">This page uses JavaScript to render the interactive comparison and milestones. Screenshots are also available in the <a href="https://github.com/sneri12pic/FocusTrace-Showcase">FocusTrace showcase repository</a>.</p></noscript>
 
 <script src="milestones.js"></script>
 <script src="progression.js"></script>
