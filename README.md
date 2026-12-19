@@ -47,6 +47,24 @@
 
 <p align="center"><sub>Midnight theme. Dashboard, app detail, screen time patterns, the restriction sheet (daily limit, schedule, unblocking difficulty), block screen, the amber and red edge with the over-limit card, Focus journey, reports, daily check-in and Take a break. Screenshots from a development build on a real phone.</sub></p>
 
+## Product Evolution
+
+FocusTrace began as a simple way to see where your screen time goes. Over four months of iterative development it grew into a digital wellbeing app that combines usage awareness, gentle interventions, reflection and personal progress.
+
+<p align="center">
+  <img src="docs/progression/img/full/00-home-yesterday.webp" width="250" alt="FocusTrace dashboard in August 2026, version 1.0.5: usage bubbles and a list" />
+  &nbsp;&nbsp;&nbsp;
+  <img src="docs/progression/img/full/17-home-yesterday.webp" width="250" alt="FocusTrace dashboard in December 2026, dev build 139: usage bubbles, usage by category, category filters and a fourth Journey tab" />
+</p>
+<p align="center"><sub>The same simulated day in August (v1.0.5) and December (dev 139).</sub></p>
+
+- **August:** version 1.0.5 with Usage Bubbles, per-app detail and simple restrictions.
+- **October:** closed-test fixes for missing and inflated totals, import of the usage Android still keeps, restrictions with a user-chosen unblocking difficulty, and the Quiet Path logo.
+- **November:** preferred usage time with amber and red screen-edge nudges, and the first complete themes.
+- **December:** a new onboarding, honest usage comparisons, Take a break, the daily check-in and weekly reflection, a block screen that suggests alternatives, opt-in reminders, redesigned Reports and the Focus journey, followed by a consolidation phase for tests and accessibility.
+
+**[Explore the interactive timeline →](https://sneri12pic.github.io/FocusTrace-Showcase/progression/)** 17 builds from August to December 2026, captured with the same simulated usage data so every change is directly comparable. Scrub one screen through every build, or read what changed and why at each milestone.
+
 ---
 
 ## Why FocusTrace
