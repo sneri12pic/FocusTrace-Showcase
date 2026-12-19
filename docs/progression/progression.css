@@ -1726,22 +1726,31 @@ dialog#zoom::backdrop {
   }
 }
 
-/* Vertical build list beside the phones (desktop only; the dot scrubber is used below 1100px) */
-.build-list { display: none; }
-@media (min-width: 1100px) {
-  .compare-card { display: grid; grid-template-columns: 300px minmax(0, 1fr); grid-template-areas: "list pair" "list scrub"; gap: 8px 28px; align-items: start; }
-  .compare-card > .build-list { grid-area: list; }
+/* Vertical build list: beside the phones from 760px, under them on phones. Replaces the dot scrubber at every width. */
+.compare-card > .scrubber { display: none; }
+.build-list { display: flex; flex-direction: column; gap: 2px; list-style: none; margin: 16px 0 0; padding: 0; }
+.build-list button { width: 100%; display: grid; grid-template-columns: 52px 1fr auto; align-items: center; gap: 10px; text-align: left; border: 0; background: none; padding: 8px 10px; border-radius: 12px; font-size: 14px; color: var(--muted); min-height: 40px; cursor: pointer; }
+.build-list button:hover { background: var(--raised); color: var(--ink); }
+.build-list .b-date { font-variant-numeric: tabular-nums; font-size: 13px; }
+.build-list .b-title { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.build-list .major .b-title { color: var(--ink); font-weight: 600; }
+.build-list .b-mark { display: none; font-size: 11px; font-weight: 700; padding: 2px 8px; border-radius: 999px; }
+.build-list .sel0 .b-before { display: inline; background: var(--raised); color: var(--ink); border: 1px solid var(--line); }
+.build-list .sel1 .b-after { display: inline; background: var(--accent); color: var(--on-accent); }
+.build-list .sel0, .build-list .sel1 { background: var(--raised); color: var(--ink); }
+.build-list [aria-current="true"] { box-shadow: inset 3px 0 0 var(--accent); }
+@media (max-width: 759px) {
+  .compare-card { display: flex; flex-direction: column; }
+  .compare-card > .pair { order: 1; }
+  .compare-card > .build-list { order: 2; }
+}
+@media (min-width: 760px) {
+  .compare-card { display: grid; grid-template-columns: 230px minmax(0, 1fr); grid-template-areas: "list pair"; gap: 8px 20px; align-items: start; }
+  .compare-card > .build-list { grid-area: list; margin: 0; position: sticky; top: 76px; }
   .compare-card > .pair { grid-area: pair; }
-  .compare-card > .scrubber { display: none; }
-  .build-list { display: flex; flex-direction: column; gap: 2px; list-style: none; margin: 0; padding: 0; position: sticky; top: 76px; }
-  .build-list button { width: 100%; display: grid; grid-template-columns: 52px 1fr auto; align-items: center; gap: 10px; text-align: left; border: 0; background: none; padding: 8px 10px; border-radius: 12px; font-size: 14px; color: var(--muted); min-height: 40px; cursor: pointer; }
-  .build-list button:hover { background: var(--raised); color: var(--ink); }
-  .build-list .b-date { font-variant-numeric: tabular-nums; font-size: 13px; }
-  .build-list .b-title { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-  .build-list .major .b-title { color: var(--ink); font-weight: 600; }
-  .build-list .b-mark { display: none; font-size: 11px; font-weight: 700; padding: 2px 8px; border-radius: 999px; }
-  .build-list .sel0 .b-before { display: inline; background: var(--raised); color: var(--ink); border: 1px solid var(--line); }
-  .build-list .sel1 .b-after { display: inline; background: var(--accent); color: var(--on-accent); }
-  .build-list .sel0, .build-list .sel1 { background: var(--raised); color: var(--ink); }
-  .build-list [aria-current="true"] { box-shadow: inset 3px 0 0 var(--accent); }
+  .build-list button { grid-template-columns: 46px 1fr auto; gap: 8px; font-size: 13px; }
+}
+@media (min-width: 1100px) {
+  .compare-card { grid-template-columns: 300px minmax(0, 1fr); gap: 8px 28px; }
+  .build-list button { grid-template-columns: 52px 1fr auto; gap: 10px; font-size: 14px; }
 }
