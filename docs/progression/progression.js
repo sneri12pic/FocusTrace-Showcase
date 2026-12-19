@@ -7,6 +7,7 @@
   if (!M.length) return;
 
   var $ = function (id) { return document.getElementById(id); };
+  var each = function (list, fn) { Array.prototype.forEach.call(list, fn); };
   var esc = function (s) {
     return String(s == null ? "" : s).replace(/[&<>"']/g, function (c) {
       return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c];
@@ -19,156 +20,433 @@
     var p = iso.split("-");
     return months[+p[1] - 1] + " " + (+p[2]) + (withYear ? ", " + p[0] : "");
   };
-  var buildLine = function (m) { return m.build + (m.source ? " · " + m.source : ""); };
-  var screenLabel = function (key) {
-    for (var i = 0; i < S.length; i++) if (S[i].key === key) return S[i].label;
-    return key;
-  };
   var reduceMotion = window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+  var narrow = window.matchMedia("(max-width: 639px)");
 
-  /* Every screenshot that can be enlarged, in page order, for the lightbox. */
-  var gallery = [];
-  var addShot = function (src, caption) { gallery.push({ src: src, caption: caption }); return gallery.length - 1; };
+  var preloaded = {};
+  var preload = function (src) { if (src && !preloaded[src]) { preloaded[src] = 1; var im = new Image(); im.src = src; } };
 
-  /* Hero: first and latest dashboard. */
-  var first = M[0], last = M[M.length - 1];
-  var heroFig = function (m, label) {
-    var file = m.screens && m.screens.dashboard;
-    var cap = label + ", " + m.build;
-    var i = addShot(full(m.id, file), "Dashboard, " + fmtDate(m.date, true) + " · " + m.build);
-    return '<figure><button type="button" data-zoom="' + i + '" aria-label="Enlarge: ' + esc(cap) + '">' +
-      '<div class="phone"><img src="' + thumb(m.id, file) + '" srcset="' + thumb(m.id, file) + ' 360w, ' + full(m.id, file) + ' 720w" sizes="(max-width: 880px) 45vw, 270px" width="360" height="800" alt="FocusTrace dashboard in ' + esc(m.build) + ', ' + esc(fmtDate(m.date, true)) + '"></div></button>' +
-      '<figcaption><strong>' + esc(label) + '</strong>' + esc(m.build) + '</figcaption></figure>';
+  /* Lightbox galleries: name -> [{src, caption}]. */
+  var galleries = {};
+  var addShot = function (group, src, caption) {
+    (galleries[group] = galleries[group] || []).push({ src: src, caption: caption });
+    return galleries[group].length - 1;
   };
-  $("pair").innerHTML = heroFig(first, fmtDate(first.date, true)) + heroFig(last, fmtDate(last.date, true));
 
-  /* Timeline */
-  var std = S.map(function (s) { return s.key; });
-  $("list").innerHTML = M.map(function (m) {
-    var story = "";
-    if (m.story) {
-      var parts = [["problem", "The problem"], ["change", "What changed"], ["why", "Why this way"]]
-        .filter(function (p) { return m.story[p[0]]; })
-        .map(function (p) { return "<div><dt>" + p[1] + "</dt><dd>" + esc(m.story[p[0]]) + "</dd></div>"; });
-      if (parts.length) story = '<dl class="story">' + parts.join("") + "</dl>";
-    }
-    var fig = function (file, caption, isNew) {
-      var cap = caption + " · " + fmtDate(m.date) + ", " + m.build;
-      var i = addShot(full(m.id, file), cap);
-      return '<figure class="' + (isNew ? "new" : "") + '"><button type="button" data-zoom="' + i + '" aria-label="Enlarge: ' + esc(caption) + '">' +
-        '<div class="phone"><img src="' + thumb(m.id, file) + '" width="360" height="800" loading="lazy" decoding="async" alt="' + esc(caption + ", " + m.build) + '"></div></button>' +
-        "<figcaption>" + esc(caption) + "</figcaption></figure>";
-    };
-    var extras = (m.extras || []).map(function (e) { return fig(e.file, e.caption, true); }).join("");
-    var standard = std.filter(function (k) { return m.screens && m.screens[k]; })
-      .map(function (k) { return fig(m.screens[k], screenLabel(k), false); }).join("");
-    return '<li class="ms" id="m-' + esc(m.id) + '">' +
-      '<div class="ms-head"><span class="ms-date">' + esc(fmtDate(m.date, true)) + '</span><span class="ms-build">' + esc(buildLine(m)) + "</span>" +
-      (m.tag ? '<span class="tag">' + esc(m.tag) + "</span>" : "") + "</div>" +
-      "<h3>" + esc(m.title) + "</h3>" +
-      '<p class="ms-summary">' + esc(m.summary) + "</p>" + story +
-      (m.prs ? '<p class="prs">Pull requests ' + esc(m.prs) + "</p>" : "") +
-      '<div class="strip" role="list">' + extras + (extras && standard ? '<span class="strip-sep" aria-hidden="true"></span>' : "") + standard + "</div>" +
-      (m.gap ? '<p class="gap">' + esc(m.gap) + "</p>" : "") +
-      "</li>";
-  }).join("");
+  /* A tappable phone. size: CSS sizes hint for srcset. */
+  var phone = function (opt) {
+    var i = addShot(opt.group, full(opt.id, opt.file), opt.caption);
+    return '<button type="button" class="phone-btn" data-group="' + esc(opt.group) + '" data-zoom="' + i + '" aria-label="Enlarge: ' + esc(opt.caption) + '">' +
+      '<span class="phone"><img src="' + thumb(opt.id, opt.file) + '" srcset="' + thumb(opt.id, opt.file) + " 360w, " + full(opt.id, opt.file) + ' 720w" sizes="' + (opt.sizes || "300px") + '" width="360" height="800" loading="lazy" decoding="async" alt="' + esc(opt.caption) + '"></span></button>';
+  };
+  var fig = function (m, e, cls, sizes) {
+    return '<figure class="' + (cls || "") + '">' +
+      phone({ group: "timeline", id: m.id, file: e.file, caption: e.caption + " · " + fmtDate(m.date) + ", " + m.build, sizes: sizes }) +
+      "<figcaption>" + esc(e.caption) + "</figcaption></figure>";
+  };
 
-  /* Compare */
-  var screen = 0, idx = 0, front = $("cmpA"), back = $("cmpB");
-  var slider = $("slider");
-  slider.max = M.length - 1;
+  /* ---------- Explore the evolution ---------- */
+  var screen = 0, active = 1, sel = [0, M.length - 1];
+  var pair = $("pair"), rail = $("rail");
+
   $("tabs").innerHTML = S.map(function (s, i) {
     return '<button type="button" data-screen="' + i + '" aria-pressed="' + (i === 0) + '">' + esc(s.label) + "</button>";
   }).join("");
-  $("rail").innerHTML = M.map(function (m, i) {
-    return '<button type="button" data-build="' + i + '" aria-label="' + esc(fmtDate(m.date, true) + ", " + m.build) + '">' + esc(fmtDate(m.date)) + "</button>";
+
+  rail.innerHTML = M.map(function (m, i) {
+    return '<li><button type="button" data-build="' + i + '" class="' + (m.major ? "major" : "") + '">' +
+      '<span class="r-date">' + esc(fmtDate(m.date)) + "</span>" +
+      '<span class="r-title">' + esc(m.title) + "</span>" +
+      '<span class="r-marks"><span class="mk mk0">Before</span><span class="mk mk1">After</span></span></button></li>';
   }).join("");
 
-  var preloaded = {};
-  var preload = function (src) { if (!preloaded[src]) { preloaded[src] = 1; var im = new Image(); im.src = src; } };
+  pair.innerHTML = [0, 1].map(function (s) {
+    return '<div class="side" data-side="' + s + '">' +
+      '<div class="side-head">' +
+      '<button type="button" class="step" data-step="-1" aria-label="Older build">‹</button>' +
+      '<p class="side-label"><span class="side-name">' + (s ? "After" : "Before") + '</span> <span class="side-date"></span> <span class="side-build"></span></p>' +
+      '<button type="button" class="step" data-step="1" aria-label="Newer build">›</button>' +
+      "</div>" +
+      '<button type="button" class="phone-btn stage" aria-label="">' +
+      '<span class="phone"><img class="shot on" alt="" width="720" height="1600"><img class="shot" alt="" width="720" height="1600" aria-hidden="true">' +
+      '<span class="missing" hidden>Not in this build yet</span></span></button>' +
+      '<p class="side-title"><a href="#"></a></p>' +
+      "</div>";
+  }).join("");
 
-  function show() {
-    var m = M[idx], key = S[screen].key, file = m.screens && m.screens[key];
-    var src = file ? full(m.id, file) : "";
-    $("cmpMissing").hidden = !!file;
-    if (file && front.getAttribute("src") !== src) {
-      var swap = function () {
-        back.alt = S[screen].label + " in " + m.build + ", " + fmtDate(m.date, true);
-        back.classList.add("on"); front.classList.remove("on");
-        back.removeAttribute("aria-hidden"); front.setAttribute("aria-hidden", "true");
-        var t = front; front = back; back = t;
-      };
-      back.onload = null;
-      if (reduceMotion || !front.getAttribute("src")) { back.src = src; swap(); }
-      else { back.onload = swap; back.src = src; if (back.complete && back.naturalWidth) { back.onload = null; swap(); } }
-    } else if (!file) {
-      front.classList.remove("on"); back.classList.remove("on");
-      front.removeAttribute("src"); back.removeAttribute("src");
-    }
-    slider.value = idx;
-    slider.setAttribute("aria-valuetext", fmtDate(m.date, true) + ", " + m.build);
-    $("nowDate").textContent = fmtDate(m.date, true);
-    $("nowBuild").textContent = buildLine(m) + (m.tag ? " · " + m.tag : "");
-    $("nowTitle").textContent = m.title;
-    $("nowSummary").textContent = m.summary;
-    $("nowLink").href = "#m-" + m.id;
-    $("prev").disabled = idx === 0;
-    $("next").disabled = idx === M.length - 1;
-    Array.prototype.forEach.call($("tabs").children, function (b) { b.setAttribute("aria-pressed", String(+b.dataset.screen === screen)); });
-    Array.prototype.forEach.call($("rail").children, function (b, i) {
-      if (i === idx) {
-        b.setAttribute("aria-current", "true");
-        var r = $("rail"), left = b.offsetLeft - r.clientWidth / 2 + b.clientWidth / 2;
-        r.scrollTo({ left: left, behavior: reduceMotion ? "auto" : "smooth" });
-      } else b.removeAttribute("aria-current");
-    });
-    [idx - 1, idx + 1].forEach(function (j) {
-      var n = M[j], f = n && n.screens && n.screens[key];
-      if (f) preload(full(n.id, f));
-    });
+  var sides = pair.querySelectorAll(".side");
+  var shownSrc = [null, null];
+
+  function setImage(s, src, alt) {
+    var box = sides[s], imgs = box.querySelectorAll(".shot");
+    var front = box.querySelector(".shot.on") || imgs[0];
+    var back = front === imgs[0] ? imgs[1] : imgs[0];
+    box.querySelector(".missing").hidden = !!src;
+    if (!src) { each(imgs, function (im) { im.classList.remove("on"); im.removeAttribute("src"); }); shownSrc[s] = null; return; }
+    if (shownSrc[s] === src) return;
+    shownSrc[s] = src;
+    var swap = function () {
+      if (shownSrc[s] !== src) return;
+      back.alt = alt;
+      back.classList.add("on"); front.classList.remove("on");
+      back.removeAttribute("aria-hidden"); front.setAttribute("aria-hidden", "true");
+    };
+    back.onload = null;
+    if (reduceMotion || !front.getAttribute("src")) { back.src = src; swap(); }
+    else { back.onload = swap; back.src = src; if (back.complete && back.naturalWidth) { back.onload = null; swap(); } }
   }
-  var go = function (i) { idx = Math.max(0, Math.min(M.length - 1, i)); show(); };
+
+  function render(announce) {
+    var key = S[screen].key;
+    pair.dataset.active = active;
+    [0, 1].forEach(function (s) {
+      var m = M[sel[s]], file = m.screens && m.screens[key], box = sides[s];
+      var label = S[screen].label + " · " + fmtDate(m.date, true) + " · " + m.build;
+      setImage(s, file ? full(m.id, file) : null, label);
+      box.querySelector(".side-date").textContent = fmtDate(m.date, true);
+      box.querySelector(".side-build").textContent = m.build;
+      var a = box.querySelector(".side-title a");
+      a.textContent = m.title;
+      a.href = "#m-" + m.id;
+      box.querySelector(".stage").setAttribute("aria-label", (s ? "After: " : "Before: ") + label + ". Enlarge. Arrow keys change the build.");
+      box.querySelector('[data-step="-1"]').disabled = sel[s] === 0;
+      box.querySelector('[data-step="1"]').disabled = sel[s] === M.length - 1;
+      box.classList.toggle("active", s === active);
+      [sel[s] - 1, sel[s] + 1].forEach(function (j) {
+        var n = M[j], f = n && n.screens && n.screens[key];
+        if (f) preload(full(n.id, f));
+      });
+    });
+    each($("tabs").children, function (b) { b.setAttribute("aria-pressed", String(+b.dataset.screen === screen)); });
+    each($("sides").children, function (b) { b.setAttribute("aria-pressed", String(+b.dataset.side === active)); });
+    each(rail.querySelectorAll("button"), function (b, i) {
+      b.classList.toggle("sel0", i === sel[0]);
+      b.classList.toggle("sel1", i === sel[1]);
+      if (i === sel[active]) b.setAttribute("aria-current", "true"); else b.removeAttribute("aria-current");
+      b.setAttribute("aria-label", fmtDate(M[i].date, true) + ", " + M[i].build + ": " + M[i].title +
+        (i === sel[0] ? ". Shown as Before" : "") + (i === sel[1] ? ". Shown as After" : ""));
+    });
+    var cur = rail.querySelector('[aria-current="true"]');
+    if (cur && rail.scrollWidth > rail.clientWidth + 4) {
+      rail.scrollTo({ left: cur.parentNode.offsetLeft - rail.clientWidth / 2 + cur.clientWidth / 2, behavior: reduceMotion ? "auto" : "smooth" });
+    }
+    if (announce) {
+      var m = M[sel[active]];
+      $("announce").textContent = (active ? "After: " : "Before: ") + fmtDate(m.date, true) + ", " + m.build + ", " + m.title;
+    }
+  }
+  var setBuild = function (s, i) { sel[s] = Math.max(0, Math.min(M.length - 1, i)); active = s; render(true); };
 
   $("tabs").addEventListener("click", function (e) {
     var b = e.target.closest("button"); if (!b) return;
-    screen = +b.dataset.screen; show();
+    screen = +b.dataset.screen; render(false);
   });
-  $("rail").addEventListener("click", function (e) {
-    var b = e.target.closest("button"); if (b) go(+b.dataset.build);
+  $("sides").addEventListener("click", function (e) {
+    var b = e.target.closest("button"); if (!b) return;
+    active = +b.dataset.side; render(true);
   });
-  slider.addEventListener("input", function () { go(+slider.value); });
-  $("prev").addEventListener("click", function () { go(idx - 1); });
-  $("next").addEventListener("click", function () { go(idx + 1); });
-  $("stage").addEventListener("keydown", function (e) {
-    if (e.key === "ArrowLeft") { go(idx - 1); e.preventDefault(); }
-    else if (e.key === "ArrowRight") { go(idx + 1); e.preventDefault(); }
+  rail.addEventListener("click", function (e) {
+    var b = e.target.closest("button"); if (b) setBuild(active, +b.dataset.build);
   });
-  /* Swipe the phone to change build. */
-  var sx = null, sy = 0;
-  $("stage").addEventListener("pointerdown", function (e) { sx = e.clientX; sy = e.clientY; });
-  $("stage").addEventListener("pointerup", function (e) {
-    if (sx === null) return;
-    var dx = e.clientX - sx, dy = e.clientY - sy; sx = null;
-    if (Math.abs(dx) > 40 && Math.abs(dx) > Math.abs(dy)) go(idx + (dx < 0 ? 1 : -1));
+  each(sides, function (box, s) {
+    box.addEventListener("click", function (e) {
+      var st = e.target.closest(".step");
+      if (st) { setBuild(s, sel[s] + +st.dataset.step); return; }
+      if (s !== active && !narrow.matches) { active = s; render(false); }
+    });
+    var stage = box.querySelector(".stage");
+    stage.addEventListener("keydown", function (e) {
+      if (e.key === "ArrowLeft") { setBuild(s, sel[s] - 1); e.preventDefault(); }
+      else if (e.key === "ArrowRight") { setBuild(s, sel[s] + 1); e.preventDefault(); }
+    });
+    /* Swipe: on a phone-width screen it flips Before/After, elsewhere it steps the build. */
+    var sx = null, sy = 0, swiped = false;
+    stage.addEventListener("pointerdown", function (e) { sx = e.clientX; sy = e.clientY; swiped = false; });
+    stage.addEventListener("pointerup", function (e) {
+      if (sx === null) return;
+      var dx = e.clientX - sx, dy = e.clientY - sy; sx = null;
+      if (Math.abs(dx) > 40 && Math.abs(dx) > Math.abs(dy)) {
+        swiped = true;
+        if (narrow.matches) { active = dx < 0 ? 1 : 0; render(true); }
+        else setBuild(s, sel[s] + (dx < 0 ? 1 : -1));
+      }
+    });
+    stage.addEventListener("pointercancel", function () { sx = null; });
+    stage.addEventListener("click", function (e) {
+      e.stopPropagation();
+      if (swiped) { swiped = false; return; }
+      if (s !== active && !narrow.matches) { active = s; render(false); }
+      /* Fullscreen with build navigation for this screen. */
+      var key = S[screen].key, list = [], start = 0;
+      M.forEach(function (m, i) {
+        var f = m.screens && m.screens[key];
+        if (!f) return;
+        if (i === sel[s]) start = list.length;
+        list.push({ src: full(m.id, f), caption: S[screen].label + " · " + fmtDate(m.date, true) + " · " + m.build + " · " + m.title });
+      });
+      galleries.explore = list;
+      openZoom("explore", start, stage);
+    });
   });
-  $("stage").addEventListener("pointercancel", function () { sx = null; });
-  show();
+  render(false);
 
-  /* Lightbox */
-  var dlg = $("zoom"), zi = 0, opener = null;
-  function zoomTo(i) {
-    zi = (i + gallery.length) % gallery.length;
-    $("zoomImg").src = gallery[zi].src;
-    $("zoomImg").alt = gallery[zi].caption;
-    $("zoomCap").textContent = gallery[zi].caption;
+  /* Hippo follows the colour scheme. */
+  var dark = window.matchMedia("(prefers-color-scheme: dark)");
+  var setPeek = function () {
+    each(document.querySelectorAll("[data-peek]"), function (im) {
+      im.src = "img/art/peek-" + (im.dataset.peek || (dark.matches ? "midnight" : "paper")) + ".webp";
+    });
+  };
+  setPeek();
+  if (dark.addEventListener) dark.addEventListener("change", setPeek);
+
+  /* ---------- Timeline ---------- */
+  var detailsHtml = function (m) {
+    var d = m.details || {}, rows = [];
+    [["problem", "The problem"], ["change", "What changed"], ["why", "Why this way"], ["note", "Note"]].forEach(function (p) {
+      if (d[p[0]]) rows.push("<div><dt>" + p[1] + "</dt><dd>" + esc(d[p[0]]) + "</dd></div>");
+    });
+    rows.push("<div><dt>Build</dt><dd>" + esc(m.build + " · " + m.source) + (m.prs ? " · pull requests " + esc(m.prs) : "") + "</dd></div>");
+    return '<details class="behind"><summary>Behind the change</summary><dl>' + rows.join("") + "</dl></details>";
+  };
+  var head = function (m, h) {
+    return '<p class="ms-meta"><time datetime="' + m.date + '">' + esc(fmtDate(m.date, true)) + "</time>" +
+      (m.tag ? '<span class="tag">' + esc(m.tag) + "</span>" : "") + "</p>" +
+      "<" + h + ">" + esc(m.title) + "</" + h + ">" +
+      '<p class="ms-summary">' + esc(m.summary) + "</p>";
+  };
+
+  var layouts = {
+    spotlight: function (m, flip) {
+      var ex = m.extras || [];
+      return '<div class="spot' + (flip ? " flip" : "") + '">' +
+        '<div class="spot-text">' + head(m, "h3") + detailsHtml(m) + "</div>" +
+        '<div class="spot-phones n' + Math.min(ex.length, 3) + '">' +
+        ex.slice(0, 3).map(function (e, i) { return fig(m, e, i ? "" : "lead", "(max-width: 639px) 70vw, 320px"); }).join("") +
+        "</div></div>";
+    },
+    wide: function (m) {
+      return '<div class="wide">' +
+        '<div class="wide-text">' + head(m, "h3") + detailsHtml(m) + "</div>" +
+        '<div class="wide-phones">' + (m.extras || []).map(function (e) { return fig(m, e, "", "(max-width: 639px) 70vw, 340px"); }).join("") + "</div></div>";
+    },
+    themes: function (m) {
+      var t = m.themes;
+      t.forEach(function (th) { addShot("timeline", full(m.id, th.file), th.name + " theme · " + fmtDate(m.date) + ", " + m.build); });
+      return '<div class="themes" style="--glow:' + t[0].swatch + '">' +
+        '<div class="spot-text">' + head(m, "h3") +
+        '<div class="swatches" role="group" aria-label="Theme">' +
+        t.map(function (th, i) {
+          return '<button type="button" data-theme-i="' + i + '" aria-pressed="' + (i === 0) + '" style="--sw:' + th.swatch + '"><span class="dot" aria-hidden="true"></span>' + esc(th.name) + "</button>";
+        }).join("") + "</div>" + detailsHtml(m) + "</div>" +
+        '<div class="theme-stage">' +
+        '<figure class="lead"><button type="button" class="phone-btn" data-theme-zoom aria-label="Enlarge: theme screenshot"><span class="phone">' +
+        t.map(function (th, i) {
+          return '<img class="shot' + (i ? "" : " on") + '" src="' + thumb(m.id, th.file) + '" srcset="' + thumb(m.id, th.file) + " 360w, " + full(m.id, th.file) + ' 720w" sizes="(max-width: 639px) 70vw, 320px" width="360" height="800" loading="lazy" alt="' + esc("Dashboard in the " + th.name + " theme, " + m.build) + '"' + (i ? ' aria-hidden="true"' : "") + ">";
+        }).join("") + '</span></button><figcaption data-theme-cap>' + esc(t[0].name) + "</figcaption></figure>" +
+        (m.extras || []).map(function (e) { return fig(m, e, "", "(max-width: 639px) 60vw, 260px"); }).join("") +
+        "</div></div>";
+    },
+    tabs: function (m) {
+      var t = m.tabs;
+      t.forEach(function (tb) { addShot("timeline", full(m.id, tb.file), "Reports: " + tb.label + " · " + fmtDate(m.date) + ", " + m.build); });
+      return '<div class="spot flip tabs-l">' +
+        '<div class="spot-text">' + head(m, "h3") + detailsHtml(m) + "</div>" +
+        '<div class="tab-stage"><div class="seg" role="group" aria-label="Reports period">' +
+        t.map(function (tb, i) { return '<button type="button" data-tab-i="' + i + '" aria-pressed="' + (i === 0) + '">' + esc(tb.label) + "</button>"; }).join("") +
+        '</div><button type="button" class="phone-btn" data-tab-zoom aria-label="Enlarge: Reports"><span class="phone">' +
+        t.map(function (tb, i) {
+          return '<img class="shot' + (i ? "" : " on") + '" src="' + thumb(m.id, tb.file) + '" srcset="' + thumb(m.id, tb.file) + " 360w, " + full(m.id, tb.file) + ' 720w" sizes="(max-width: 639px) 80vw, 340px" width="360" height="800" loading="lazy" alt="' + esc("Reports, " + tb.label + " tab, " + m.build) + '"' + (i ? ' aria-hidden="true"' : "") + ">";
+        }).join("") + "</span></button></div></div>";
+    },
+    checkin: function (m) {
+      var c = m.checkin, moods = c.moods;
+      moods.forEach(function (md) { addShot("checkin", full(m.id, md.file), "Daily check-in: " + md.label + " · " + c.build + ", Peach Rose"); });
+      var dashI = addShot("checkin", full(m.id, c.dashboard), "Dashboard with the check-in banner · " + c.build + ", Peach Rose");
+      var icon = {
+        calm: '<path d="M6 18c0-7 5-12 12-12 0 7-5 12-12 12Zm0 0 7-7"/>',
+        balanced: '<circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/>',
+        overwhelmed: '<path d="M7 18h10a4 4 0 0 0 .5-8A6 6 0 0 0 6 9.5 4.3 4.3 0 0 0 7 18Z"/>'
+      };
+      return '<div class="checkin" data-mood="initial">' +
+        '<div class="ci-text">' + head(m, "h3") +
+        '<div class="moods" role="group" aria-label="How did today feel?">' +
+        moods.slice(1).map(function (md, i) {
+          return '<button type="button" data-mood-i="' + (i + 1) + '" aria-pressed="false"><svg viewBox="0 0 24 24" aria-hidden="true">' + icon[md.key] + "</svg>" + esc(md.label) + "</button>";
+        }).join("") + "</div>" +
+        '<p class="ci-note">Pick a mood. Captured in ' + esc(c.build) + " with the Peach Rose theme.</p>" +
+        "</div>" +
+        '<figure class="ci-dash"><button type="button" class="phone-btn" data-group="checkin" data-zoom="' + dashI + '" aria-label="Enlarge: dashboard with the check-in banner">' +
+        '<span class="phone"><img src="' + thumb(m.id, c.dashboard) + '" srcset="' + thumb(m.id, c.dashboard) + " 360w, " + full(m.id, c.dashboard) + ' 720w" sizes="(max-width: 639px) 60vw, 240px" width="360" height="800" loading="lazy" alt="Dashboard with the hippo peeking over a How did today feel? banner"></span></button>' +
+        "<figcaption>The hippo peeks in on today's dashboard</figcaption></figure>" +
+        '<figure class="ci-main"><button type="button" class="phone-btn" data-mood-zoom aria-label="Enlarge: daily check-in"><span class="phone">' +
+        moods.map(function (md, i) {
+          return '<img class="shot' + (i ? "" : " on") + '" src="' + thumb(m.id, md.file) + '" srcset="' + thumb(m.id, md.file) + " 360w, " + full(m.id, md.file) + ' 720w" sizes="(max-width: 639px) 80vw, 340px" width="360" height="800" loading="lazy" alt="' + esc("Daily check-in, " + md.label) + '"' + (i ? ' aria-hidden="true"' : "") + ">";
+        }).join("") + "</span></button></figure>" +
+        "</div>" + gesture(m) + '<div class="ci-after">' + detailsHtml(m) +
+        (m.extras && m.extras.length ? '<div class="mini">' + m.extras.map(function (e) { return fig(m, e, "", "180px"); }).join("") + "</div>" : "") + "</div>";
+    }
+  };
+
+  function gesture(m) {
+    var g = m.checkin.swipe, b = m.checkin.build;
+    addShot("checkin", full(m.id, g.before), "Today's app cards · " + b + ", Peach Rose");
+    addShot("checkin", full(m.id, g.after), "Card swiped left: the lock is revealed · " + b + ", Peach Rose");
+    return '<div class="gesture">' +
+      '<div class="g-text"><h4>Swipe to pause an app</h4>' +
+      "<p>Swipe one of today's cards to the left and a lock appears. Tap it to pause that app for 30 minutes, or hold it to pick another length. A swipe alone never blocks.</p>" +
+      '<button type="button" class="pill" data-swipe-toggle aria-pressed="false">Show the swipe</button></div>' +
+      '<div class="g-stage" data-swipe tabindex="0" role="img" aria-label="Today\'s app cards. Drag left, or use the button, to reveal the lock.">' +
+      '<span class="phone"><img class="shot on" src="' + thumb(m.id, g.before) + '" srcset="' + thumb(m.id, g.before) + " 360w, " + full(m.id, g.before) + ' 720w" sizes="(max-width: 639px) 80vw, 320px" width="360" height="800" loading="lazy" alt="">' +
+      '<img class="shot after" src="' + thumb(m.id, g.after) + '" srcset="' + thumb(m.id, g.after) + " 360w, " + full(m.id, g.after) + ' 720w" sizes="(max-width: 639px) 80vw, 320px" width="360" height="800" loading="lazy" alt="">' +
+      '<span class="hand" aria-hidden="true"></span></span></div></div>';
   }
-  document.addEventListener("click", function (e) {
-    var b = e.target.closest("[data-zoom]");
-    if (!b) return;
-    opener = b;
-    zoomTo(+b.dataset.zoom);
+
+  var compact = function (m) {
+    return '<div class="compact" id="m-' + esc(m.id) + '">' +
+      '<div class="c-text">' + head(m, "h3") + detailsHtml(m) + "</div>" +
+      '<div class="c-phones">' + (m.extras || []).slice(0, 3).map(function (e) { return fig(m, e, "", "(max-width: 639px) 46vw, 200px"); }).join("") + "</div></div>";
+  };
+
+  /* Major milestones get a layout of their own; runs of minor ones share a row. */
+  var flip = false, items = [], run = [];
+  var flush = function () {
+    if (!run.length) return;
+    items.push('<li class="ms minor n' + run.length + '">' + run.map(compact).join("") + "</li>");
+    run = [];
+  };
+  M.forEach(function (m) {
+    if (!(m.major && layouts[m.layout])) { run.push(m); return; }
+    flush();
+    items.push('<li class="ms major l-' + m.layout + '" id="m-' + esc(m.id) + '">' + layouts[m.layout](m, flip) + "</li>");
+    if (m.layout === "spotlight") flip = !flip;
+  });
+  flush();
+  $("list").innerHTML = items.join("");
+
+  /* Theme switcher */
+  each(document.querySelectorAll(".themes"), function (box) {
+    var m = M.filter(function (x) { return x.layout === "themes"; })[0], cur = 0;
+    var base = galleries.timeline.findIndex(function (g) { return g.src === full(m.id, m.themes[0].file); });
+    box.addEventListener("click", function (e) {
+      var b = e.target.closest("[data-theme-i]");
+      if (b) {
+        cur = +b.dataset.themeI;
+        each(box.querySelectorAll("[data-theme-i]"), function (x) { x.setAttribute("aria-pressed", String(x === b)); });
+        each(box.querySelectorAll(".theme-stage .lead .shot"), function (im, i) {
+          im.classList.toggle("on", i === cur);
+          if (i === cur) im.removeAttribute("aria-hidden"); else im.setAttribute("aria-hidden", "true");
+        });
+        box.querySelector("[data-theme-cap]").textContent = m.themes[cur].name;
+        box.style.setProperty("--glow", m.themes[cur].swatch);
+      }
+      var z = e.target.closest("[data-theme-zoom]");
+      if (z) openZoom("timeline", base + cur, z);
+    });
+  });
+
+  /* Reports tabs */
+  each(document.querySelectorAll(".tab-stage"), function (box) {
+    var m = M.filter(function (x) { return x.layout === "tabs"; })[0], cur = 0;
+    var base = galleries.timeline.findIndex(function (g) { return g.src === full(m.id, m.tabs[0].file); });
+    box.addEventListener("click", function (e) {
+      var b = e.target.closest("[data-tab-i]");
+      if (b) {
+        cur = +b.dataset.tabI;
+        each(box.querySelectorAll("[data-tab-i]"), function (x) { x.setAttribute("aria-pressed", String(x === b)); });
+        each(box.querySelectorAll(".shot"), function (im, i) {
+          im.classList.toggle("on", i === cur);
+          if (i === cur) im.removeAttribute("aria-hidden"); else im.setAttribute("aria-hidden", "true");
+        });
+      }
+      var z = e.target.closest("[data-tab-zoom]");
+      if (z) openZoom("timeline", base + cur, z);
+    });
+  });
+
+  /* Mood selector */
+  each(document.querySelectorAll(".checkin"), function (box) {
+    var cur = 0, buttons = box.querySelectorAll("[data-mood-i]"), shots = box.querySelectorAll(".ci-main .shot");
+    var m = M.filter(function (x) { return x.layout === "checkin"; })[0];
+    var setMood = function (i) {
+      cur = i;
+      box.dataset.mood = m.checkin.moods[i].key;
+      each(buttons, function (b) { b.setAttribute("aria-pressed", String(+b.dataset.moodI === i)); });
+      each(shots, function (im, j) {
+        im.classList.toggle("on", j === i);
+        if (j === i) im.removeAttribute("aria-hidden"); else im.setAttribute("aria-hidden", "true");
+      });
+    };
+    box.addEventListener("click", function (e) {
+      var b = e.target.closest("[data-mood-i]");
+      if (b) { var i = +b.dataset.moodI; setMood(i === cur ? 0 : i); return; }
+      var z = e.target.closest("[data-mood-zoom]");
+      if (z) openZoom("checkin", cur, z);
+    });
+  });
+
+  /* Swipe-to-block demo: drag left reveals, drag right hides. */
+  each(document.querySelectorAll(".gesture"), function (box) {
+    var stage = box.querySelector("[data-swipe]"), btn = box.querySelector("[data-swipe-toggle]");
+    var open = false, sx = null, start = 0;
+    var set = function (p, animate) {
+      stage.classList.toggle("dragging", !animate);
+      stage.style.setProperty("--p", p);
+    };
+    var settle = function (o) {
+      open = o; set(o ? 1 : 0, true);
+      btn.setAttribute("aria-pressed", String(o));
+      btn.textContent = o ? "Swipe back" : "Show the swipe";
+      stage.setAttribute("aria-label", o ? "The card is swiped left and the lock is revealed." : "Today's app cards. Drag left, or use the button, to reveal the lock.");
+      box.classList.add("tried");
+    };
+    btn.addEventListener("click", function () { settle(!open); });
+    stage.addEventListener("keydown", function (e) {
+      if (e.key === "ArrowLeft") { settle(true); e.preventDefault(); }
+      else if (e.key === "ArrowRight") { settle(false); e.preventDefault(); }
+    });
+    stage.addEventListener("dragstart", function (e) { e.preventDefault(); });
+    stage.addEventListener("pointerdown", function (e) {
+      if (e.pointerType === "mouse") e.preventDefault();
+      sx = e.clientX; start = open ? 1 : 0;
+      if (stage.setPointerCapture) stage.setPointerCapture(e.pointerId);
+    });
+    stage.addEventListener("pointermove", function (e) {
+      if (sx === null) return;
+      /* Snap between the two real states rather than blending them. */
+      var p = start + (sx - e.clientX) / 120;
+      set(p > (start ? 0.65 : 0.35) ? 1 : 0, true);
+    });
+    var end = function (e) {
+      if (sx === null) return;
+      var dx = e.clientX - sx; sx = null;
+      if (Math.abs(dx) < 6) { settle(!open); return; }
+      settle(start - dx / 120 > (start ? 0.65 : 0.35));
+    };
+    stage.addEventListener("pointerup", end);
+    stage.addEventListener("pointercancel", function () { sx = null; settle(open); });
+  });
+
+  /* ---------- Lightbox ---------- */
+  var dlg = $("zoom"), zg = "timeline", zi = 0, opener = null;
+  function zoomTo(i) {
+    var g = galleries[zg];
+    zi = (i + g.length) % g.length;
+    $("zoomImg").src = g[zi].src;
+    $("zoomImg").alt = g[zi].caption;
+    $("zoomCap").textContent = g[zi].caption + "  ·  " + (zi + 1) + " / " + g.length;
+    preload(g[(zi + 1) % g.length].src);
+    preload(g[(zi - 1 + g.length) % g.length].src);
+  }
+  function openZoom(group, i, from) {
+    zg = group; opener = from;
+    zoomTo(i);
     if (dlg.showModal) dlg.showModal(); else dlg.setAttribute("open", "");
     $("zoomClose").focus();
+  }
+  document.addEventListener("click", function (e) {
+    var b = e.target.closest("[data-zoom][data-group]");
+    if (b) openZoom(b.dataset.group, +b.dataset.zoom, b);
   });
   var closeZoom = function () { dlg.close ? dlg.close() : dlg.removeAttribute("open"); };
   dlg.addEventListener("close", function () { if (opener) opener.focus(); });

@@ -9,10 +9,11 @@ It is a static page with no build step and no dependencies:
 |---|---|
 | `index.html` | Page structure and static text |
 | `progression.css` | Styles (Midnight palette in dark mode, Paper in light mode) |
-| `progression.js` | Renders the hero, the compare view, the timeline and the lightbox |
+| `progression.js` | Renders Explore the evolution, the timeline, the feature showcases and the lightbox |
 | `milestones.js` | All milestone data. This is the only file to edit when adding a build |
 | `img/full/` | Screenshots at 720 × 1600, WebP, used by the compare view and the lightbox |
-| `img/thumb/` | The same screenshots at 360 × 800, WebP, used in the timeline strips |
+| `img/thumb/` | The same screenshots at 360 × 800, WebP, used by `srcset` on small phones |
+| `img/art/` | The peeking hippo illustration from the app, one per theme |
 
 ## Adding a milestone
 
@@ -40,22 +41,20 @@ It is a static page with no build step and no dependencies:
      prs: "#160, #161",             // optional
      tag: "Short label",            // optional
      title: "One line about what this build is",
-     summary: "Two or three sentences on what changed.",
-     story: {                        // optional, for significant milestones
+     summary: "One or two short sentences. Always visible.",
+     details: {                      // optional, shown under "Behind the change"
        problem: "What wasn't working.",
        change: "What changed.",
-       why: "Why this approach."      // any of the three can be left out
+       why: "Why this approach.",
+       note: "Anything that could not be captured."   // any key can be left out
      },
-     screens: {                      // the compared screens; leave a key out if the build has no such screen
-       dashboard: "home-yesterday",
-       detail: "app-detail",
-       restrictions: "restrictions",
-       reports: "reports"
-     },
-     extras: [                       // new screens in this build, outlined on the page
+     major: false,                   // true gives it a large layout of its own
+     layout: "spotlight",            // for major ones: spotlight, wide, themes, tabs
+     screens: STD,                   // the compared screens; use your own object
+                                     // and leave a key out if the build lacks it
+     extras: [                       // new screens in this build, shown in the timeline
        { file: "new-screen", caption: "What the screenshot shows" }
-     ],
-     gap: "Optional note about anything that could not be captured."
+     ]
    }
    ```
 
@@ -64,12 +63,25 @@ It is a static page with no build step and no dependencies:
    <http://localhost:8000/progression/> and step through the new build on every
    screen tab and in the lightbox.
 
-The number of builds, the slider range, the date chips and the hero's "latest"
-phone all follow the data, so nothing else needs changing. To compare a new kind
+The build list, the Before and After defaults (first and last build) and the
+lightbox all follow the data, so nothing else needs changing. Keep minor builds
+compact (`major: false`): the page reads best when only the turning points get a
+large layout. To compare a new kind
 of screen across builds, add it to `FT_SCREENS` and give each milestone that has
 it a matching key in `screens`.
 
+## Feature showcases
+
+Milestone `12` carries a `checkin` object that drives the Daily Check-in mood
+selector and the swipe-to-block demo. Those screenshots (`12-checkin-*`,
+`12-swipe-*`) were captured later with dev 139 in the Peach Rose theme, as the
+page's methodology note says. Keep any future showcase labelled the same way:
+never present a later capture as a historical one.
+
 ## Writing guidelines
+
+- Visual first: one or two short sentences per milestone, everything else in
+  `details`.
 
 - Only state what the development history or the engineering case studies
   support. No invented metrics, user feedback or research findings.
