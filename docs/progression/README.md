@@ -87,3 +87,17 @@ never present a later capture as a historical one.
   support. No invented metrics, user feedback or research findings.
 - Keep pull request numbers as plain text: the source repository is private.
 - Check every new screenshot for personal information before committing it.
+
+## Explorer data
+
+Add a short rail label and destination in FT_TOUR for each new milestone.
+Use FT_FEATURES for screens with partial coverage, keyed by the historical
+milestone ID. Unavailable shots remain empty. Arrows skip gaps. A variant
+in progression.js can add choices for an individual screen.
+
+The latest Today image lives under 12-checkin-dashboard because the original
+demo was filed with the check-in milestone. Its actual build is dev 139.
+Use the same verified capture in the README, OG metadata and latest card.
+The seven PNGs in img/examples are unchanged copies of assets/screenshots
+files (theme-folder plus basename), packaged inside the Pages root for
+offline use. Their builds are unknown. Keep those labels when refreshing.

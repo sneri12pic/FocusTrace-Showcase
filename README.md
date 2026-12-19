@@ -54,16 +54,16 @@ FocusTrace began as a simple way to see where your screen time goes. Over four m
 <p align="center">
   <img src="docs/progression/img/full/00-home-yesterday.webp" width="250" alt="FocusTrace dashboard in August 2026, version 1.0.5: usage bubbles and a list" />
   &nbsp;&nbsp;&nbsp;
-  <img src="docs/progression/img/full/17-home-yesterday.webp" width="250" alt="FocusTrace dashboard in December 2026, dev build 139: usage bubbles, usage by category, category filters and a fourth Journey tab" />
+  <img src="docs/progression/img/full/12-checkin-dashboard.webp" width="250" alt="FocusTrace dashboard in December 2026, dev build 139: Today with a check-in prompt, Usage Bubbles, categories and Journey" />
 </p>
-<p align="center"><sub>The same simulated day in August (v1.0.5) and December (dev 139).</sub></p>
+<p align="center"><sub>August · Midnight, Yesterday (v1.0.5) and December · Peach Rose, Today (dev 139). Different usage sessions.</sub></p>
 
 - **August:** version 1.0.5 with Usage Bubbles, per-app detail and simple restrictions.
 - **October:** closed-test fixes for missing and inflated totals, import of the usage Android still keeps, restrictions with a user-chosen unblocking difficulty, and the Quiet Path logo.
 - **November:** preferred usage time with amber and red screen-edge nudges, and the first complete themes.
 - **December:** a new onboarding, honest usage comparisons, Take a break, the daily check-in and weekly reflection, a block screen that suggests alternatives, opt-in reminders, redesigned Reports and the Focus journey, followed by a consolidation phase for tests and accessibility.
 
-**[Explore the interactive timeline →](https://sneri12pic.github.io/FocusTrace-Showcase/progression/)** 17 builds from August to December 2026, captured with the same simulated usage data so every change is directly comparable. Scrub one screen through every build, or read what changed and why at each milestone.
+**[Explore the interactive timeline →](https://sneri12pic.github.io/FocusTrace-Showcase/progression/)** Explore 17 builds by feature. Switch the latest dashboard to Midnight for a matched historical comparison.
 
 ---
 
