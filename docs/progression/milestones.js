@@ -211,7 +211,7 @@ window.FT_MILESTONES = [
       problem: "A percentage change with no baseline is a made-up number.",
       change: "Comparison panels with up and down arrows, and a neutral dash with \"No data\" wherever there is nothing to compare against. Opening an app near or over its preferred time now shows an awareness card.",
       why: "Honest numbers build more trust than dramatic ones.",
-      note: "The awareness card is triggered by real app opens and could not be captured on the emulator."
+      note: "Choose Preferred usage in Explore to see the amber edge and red card from the showcase."
     },
     screens: STD,
     extras: [
@@ -356,8 +356,8 @@ window.FT_MILESTONES = [
     tag: "Latest",
     major: true,
     layout: "spotlight",
-    title: "Simpler on the surface, deeper underneath",
-    summary: "Overlaps removed so each insight has one home. A block now suggests somewhere better to go.",
+    title: "From today to the week ahead",
+    summary: "Check in above the bubbles, see the week in Journey, or choose where to go when an app is paused.",
     details: {
       problem: "Features had started to overlap: the same insight lived on two screens.",
       change: "Insight cards moved from Restrictions into Reports, Health Connect left the first release, and the timeline joins stretches of the same app separated by gaps of up to two minutes. The Journey tiles gained a weekly screen time line.",
@@ -370,4 +370,49 @@ window.FT_MILESTONES = [
       { file: "onboarding-1", caption: "Onboarding welcome with the hippo" }
     ]
   }
+];
+
+
+/* Rail entries open a feature. Arrows keep the selected screen fixed.
+ * Only register actual captures. An @ prefix denotes a standalone example.
+ * The check-in demo was captured in dev 139 and filed under milestone 12. */
+window.FT_TOUR = {
+  "00": ["Usage Bubbles", "dashboard"],
+  "01": ["Settings", "settings"],
+  "02": ["App history", "history"],
+  "03": ["Custom limits", "limits"],
+  "04": ["Usage dial", "detail"],
+  "05": ["New icon", "icon"],
+  "06": ["Busiest hours", "hours"],
+  "08": ["Themes", "themes"],
+  "09": ["Onboarding", "welcome"],
+  "10": ["Usage patterns", "patterns"],
+  "11": ["Breaks", "breaks"],
+  "12": ["Daily check-in", "mood"],
+  "13": ["Reminders", "reminders"],
+  "14": ["Reports", "reports"],
+  "15": ["Focus Journey", "journey"],
+  "16": ["Journey tiles", "journey"],
+  "17": ["Latest build", "dashboard"]
+};
+window.FT_FEATURES = [
+  ["journey", "Focus Journey", {"15":"journey", "16":"journey", "17":"journey"}],
+  ["mood", "Daily check-in", {"12":"checkin-initial", "17":"checkin-initial"}],
+  ["block", "Block screen", {"17":"block-screen"}],
+  ["breaks", "Breaks", {"11":"@midnight-break", "12":"take-a-break-settings"}],
+  ["themes", "Themes", {"08":"theme-peach-rose-home"}],
+  ["welcome", "Onboarding", {"09":"onboarding-1", "17":"onboarding-1"}],
+  ["patterns", "Usage patterns", {"10":"screen-time-patterns-yesterday", "13":"timeline-app-highlight"}],
+  ["cards", "Usage cards", {"10":"home-yesterday-list"}],
+  ["reflection", "Weekly reflection", {"11":"weekly-reflection-1"}],
+  ["reminders", "Reminders", {"13":"reminders-settings"}],
+  ["range", "Custom range", {"15":"reports-custom-range"}],
+  ["swipe", "Quick block", {"12":"swipe-after", "17":"swipe-after"}],
+  ["preferred", "Preferred usage", {"08":"preferred-usage-time"}],
+  ["schedule", "Schedule", {"04":"@midnight-restriction-schedule"}],
+  ["limits", "Custom limits", {"03":"restriction-setup", "04":"restriction-setup"}],
+  ["hours", "Busiest hours", {"06":"busiest-hours-bars"}],
+  ["history", "App history", {"02":"app-detail-2"}],
+  ["settings", "Settings", {"01":"settings-2", "05":"settings"}],
+  ["icon", "New icon", {"05":"launcher-icon"}]
 ];

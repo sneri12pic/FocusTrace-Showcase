@@ -4,13 +4,13 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>FocusTrace · Product evolution</title>
-<meta name="description" content="Seventeen builds of FocusTrace, a calm, local-first screen-time app for Android, from August to December 2026, captured with the same simulated day so the changes are directly comparable.">
+<meta name="description" content="Seventeen builds of FocusTrace, a calm, local-first screen-time app for Android, from August to December 2026 across dashboards, check-ins, reports and Journey.">
 <meta name="color-scheme" content="dark light">
 <meta name="theme-color" content="#070a10" media="(prefers-color-scheme: dark)">
 <meta name="theme-color" content="#f5f7fa" media="(prefers-color-scheme: light)">
 <meta property="og:title" content="FocusTrace · Product evolution">
 <meta property="og:description" content="Watch a screen-time app grow up over 17 builds, from v1.0.5 to dev 139.">
-<meta property="og:image" content="https://sneri12pic.github.io/FocusTrace-Showcase/progression/img/full/17-home-yesterday.webp">
+<meta property="og:image" content="https://sneri12pic.github.io/FocusTrace-Showcase/progression/img/full/12-checkin-dashboard.webp">
 <link rel="icon" href="img/icon.png">
 <link rel="stylesheet" href="progression.css">
 </head>
@@ -37,9 +37,9 @@
     <div class="wrap hero-row">
       <div>
         <p class="eyebrow">Aug → Dec 2026 · 17 builds</p>
-        <h1>FocusTrace, build by build</h1>
+        <h1>FocusTrace in 17 builds</h1>
       </div>
-      <p class="lede">How a screen-time counter grew into a calm companion, shown on the same emulator with the same simulated day, so the only thing that changes is the app.</p>
+      <p class="lede">From tracking time to asking how it felt. Pick a milestone to see its feature, or use the arrows to compare one screen.</p>
     </div>
   </section>
 
@@ -48,8 +48,12 @@
       <img class="peek" data-peek src="img/art/peek-midnight.webp" width="378" height="246" alt="" aria-hidden="true">
       <div class="explore-head">
         <h2 id="compare-title">Explore the evolution</h2>
-        <div class="seg screens" id="tabs" role="group" aria-label="Screen"></div>
+        <div class="tools">
+          <div class="seg screens" id="tabs" role="group" aria-label="Screen"></div>
+          <select id="features" aria-label="Explore more screens"><option value="" disabled>More screens</option></select>
+        </div>
       </div>
+      <div id="variants" role="group" aria-label="Screen options"></div>
       <div class="explore-grid">
         <ol class="rail" id="rail" aria-label="Builds, oldest first"></ol>
         <div class="seg sides" id="sides" role="group" aria-label="Which build to show">
@@ -74,11 +78,11 @@
   <div class="wrap foot-grid">
     <div>
       <h2>How these screenshots were made</h2>
-      <p>Every build was installed fresh on one Android 14 emulator (1080 × 2400) with the same synthetic database: 14 made-up days of usage for eight common apps. The comparison and timeline screens all show that seeded day in the default Midnight theme unless a caption says otherwise. Builds came from saved APKs or were rebuilt from their commit.</p>
-      <p>The Daily Check-in and swipe-to-block showcases were captured afterwards on the same emulator with dev 139 in the Peach Rose theme. They are feature demonstrations of the current app, not historical captures of the build they sit under, and their screen time comes from a few minutes of real emulator use. No personal usage data appears anywhere on this page.</p>
+      <p>The historical Midnight dashboards show Yesterday on an Android 14 emulator with the same simulated usage. Select Midnight on the latest dashboard for a matched comparison.</p>
+      <p>Today, check-in and quick block use a separate dev 139 Peach Rose session. Standalone examples from the showcase are labelled where their build is unknown. Dates identify milestones.</p>
     </div>
     <div>
-      <p>Dates are when a build was made in development, not public release dates. Pull request numbers refer to the private source repository and are kept as historical references. Measurements come from the <a href="https://github.com/sneri12pic/FocusTrace-Showcase/blob/main/docs/engineering.md">engineering case studies</a>.</p>
+      <p>Dates refer to development builds. PR numbers point to private source history. See the <a href="https://github.com/sneri12pic/FocusTrace-Showcase/blob/main/docs/engineering.md">engineering case studies</a> for measurements.</p>
       <p class="fine"><a href="https://github.com/sneri12pic/FocusTrace-Showcase">FocusTrace showcase</a> · Copyright © 2026 Stepan Demianenko. All rights reserved. Screenshots, the FocusTrace name, the Quiet Path logo and the illustrations may not be reused. See the <a href="https://github.com/sneri12pic/FocusTrace-Showcase/blob/main/LICENSE">licence</a>.</p>
     </div>
   </div>
