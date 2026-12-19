@@ -1,10 +1,10 @@
-/* FocusTrace product evolution: renders milestones.js. No dependencies. */
+/* FocusTrace product evolution: renders milestones.js. Zero external dependencies. */
 (function () {
   "use strict";
 
   var M = window.FT_MILESTONES || [];
-  var S = window.FT_SCREENS || [];
-  if (!M.length) return;
+  var S = (window.FT_SCREENS || []).slice(0, 4);
+  if (!M.length || !S.length) return;
 
   var $ = function (id) { return document.getElementById(id); };
   var each = function (list, fn) { Array.prototype.forEach.call(list, fn); };
@@ -21,509 +21,945 @@
     return months[+p[1] - 1] + " " + (+p[2]) + (withYear ? ", " + p[0] : "");
   };
   var reduceMotion = window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
-  var narrow = window.matchMedia("(max-width: 639px)");
+
+  var tour = window.FT_TOUR || {};
+  var shortLabel = function (m) {
+    return (tour[m.id] && tour[m.id][0]) || m.tag || m.title;
+  };
 
   var preloaded = {};
-  var preload = function (src) { if (src && !preloaded[src]) { preloaded[src] = 1; var im = new Image(); im.src = src; } };
+  var preload = function (src) {
+    if (src && !preloaded[src]) {
+      preloaded[src] = 1;
+      var im = new Image();
+      im.src = src;
+    }
+  };
 
-  /* Lightbox galleries: name -> [{src, caption}]. */
+  /* ---------- Theme Toggle & Peeking Hippo ---------- */
+  var darkMQ = window.matchMedia("(prefers-color-scheme: dark)");
+  var root = document.documentElement;
+
+  var isDarkActive = function () {
+    if (root.dataset.theme === "dark") return true;
+    if (root.dataset.theme === "light") return false;
+    return darkMQ.matches;
+  };
+
+  var syncPeek = function () {
+    var art = isDarkActive() ? "midnight" : "paper";
+    each(document.querySelectorAll("[data-peek]"), function (im) {
+      im.src = "img/art/peek-" + art + ".webp";
+    });
+  };
+
+  try {
+    var savedTheme = localStorage.getItem("ft-progression-theme");
+    if (savedTheme === "dark" || savedTheme === "light") {
+      root.dataset.theme = savedTheme;
+    }
+  } catch (e) {}
+
+  syncPeek();
+  if (darkMQ.addEventListener) darkMQ.addEventListener("change", syncPeek);
+
+  var themeBtn = $("themeToggle");
+  if (themeBtn) {
+    themeBtn.addEventListener("click", function () {
+      var next = isDarkActive() ? "light" : "dark";
+      root.dataset.theme = next;
+      try { localStorage.setItem("ft-progression-theme", next); } catch (e) {}
+      syncPeek();
+    });
+  }
+
+  /* ---------- Lightbox Galleries ---------- */
   var galleries = {};
   var addShot = function (group, src, caption) {
     (galleries[group] = galleries[group] || []).push({ src: src, caption: caption });
     return galleries[group].length - 1;
   };
 
-  /* A tappable phone. size: CSS sizes hint for srcset. */
-  var phone = function (opt) {
+  var phoneBtnHtml = function (opt) {
     var i = addShot(opt.group, full(opt.id, opt.file), opt.caption);
     return '<button type="button" class="phone-btn" data-group="' + esc(opt.group) + '" data-zoom="' + i + '" aria-label="Enlarge: ' + esc(opt.caption) + '">' +
-      '<span class="phone"><img src="' + thumb(opt.id, opt.file) + '" srcset="' + thumb(opt.id, opt.file) + " 360w, " + full(opt.id, opt.file) + ' 720w" sizes="' + (opt.sizes || "300px") + '" width="360" height="800" loading="lazy" decoding="async" alt="' + esc(opt.caption) + '"></span></button>';
+      '<span class="phone"><img src="' + thumb(opt.id, opt.file) + '" srcset="' + thumb(opt.id, opt.file) + " 360w, " + full(opt.id, opt.file) + ' 720w" sizes="' + (opt.sizes || "240px") + '" width="360" height="800" loading="lazy" decoding="async" alt="' + esc(opt.caption) + '"></span>' +
+      '<span class="zoom-badge" aria-hidden="true">Zoom</span></button>';
   };
-  var fig = function (m, e, cls, sizes) {
-    return '<figure class="' + (cls || "") + '">' +
-      phone({ group: "timeline", id: m.id, file: e.file, caption: e.caption + " · " + fmtDate(m.date) + ", " + m.build, sizes: sizes }) +
+
+  var figHtml = function (m, e, sizes) {
+    return "<figure>" +
+      phoneBtnHtml({
+        group: "timeline",
+        id: m.id,
+        file: e.file,
+        caption: e.caption + " · " + fmtDate(m.date, true) + " (" + m.build + ")",
+        sizes: sizes || "(max-width: 639px) 46vw, 230px"
+      }) +
       "<figcaption>" + esc(e.caption) + "</figcaption></figure>";
   };
 
-  /* ---------- Explore the evolution ---------- */
-  var screen = 0, active = 1, sel = [0, M.length - 1];
-  var pair = $("pair"), rail = $("rail");
+  /* ---------- Section 1: Side-by-Side Comparator ---------- */
+  var screenIdx = 0;
+  var sel = [0, M.length - 1];
+  var latestTodayMode = true; /* true = real-phone Today (default final dashboard); false = matched Midnight Yesterday */
+  var playTimer = null;
 
-  var tour = window.FT_TOUR;
-  M.forEach(function (m) {
-    if (!tour[m.id]) tour[m.id] = [m.tag || m.title, "dashboard"];
-  });
-  var byId = function (id) { return M.find(function (m) { return m.id === id; }); };
-  var extra = window.FT_FEATURES.map(function (row) {
-    return { key: row[0], label: row[1], files: row[2] };
-  });
-  S = S.concat(extra);
-  var variants = {
-    dashboard: [["Today", "dashboard-today"], ["Peach Rose", "checkin-dashboard"], ["Checked in", "@peach-rose-dashboard"], ["Matched day", "home-yesterday"]],
-    block: [["Choose apps", "block-screen"], ["Saved alternatives", "@midnight-block"]],
-    themes: byId("08").themes.map(function (t) { return [t.name, t.file]; }).concat([["Sage", "@sage-dashboard"]]),
-    mood: byId("12").checkin.moods.map(function (m) { return [m.label, m.file]; }),
-    swipe: [["Before swipe", "swipe-before"], ["Lock revealed", "swipe-after"]],
-    preferred: [["Target", "preferred-usage-time"], ["Near", "@midnight-close-to-limit"], ["Over", "@midnight-over-limit-card"]],
-    welcome: [["Welcome", "onboarding-1"], ["Goals", "onboarding-3"], ["Permissions", "onboarding-5"]],
-    hours: [["Bars", "busiest-hours-bars"], ["Curve", "busiest-hours-curve"]],
-    reports: byId("14").tabs.map(function (t) { return [t.label, t.file]; })
-  };
-  var variant = "";
-  function options(key, m) {
-    if (key === "dashboard" && m.id !== "17") return [];
-    if (key === "reports" && m.id !== "14") return [];
-    if (key === "welcome" && m.id !== "09") return [];
-    return variants[key] || [];
-  }
-  function capture(m) {
-    var view = S[screen], key = view.key;
-    var file = (view.files || {})[m.id] || m.screens[key];
-    if (!file) return null;
-    var choices = options(key, m);
-    if (key === "dashboard" && m.id === "17") file = "dashboard-today";
-    var choice = choices.find(function (item) { return item[1] === variant; });
-    if (choice) file = choice[1];
-    var demo = /^(checkin-|swipe-)/.test(file);
-    var sample = file[0] === "@";
-    var src = sample ? "img/examples/" + file.slice(1) + ".png" : full(demo ? "12" : m.id, file);
-    var name = choices.find(function (item) { return item[1] === file; });
-    var note = sample ? "Example · build unknown" : demo ? "Peach Rose · dev 139 demo" :
-      file === "dashboard-today" ? "Midnight · Today · real phone" :
-      key === "dashboard" ? "Midnight · Yesterday" : view.label;
-    return { src: src, note: note, file: file, choices: choices,
-      caption: view.label + (name ? " · " + name[0] : "") + (note === view.label ? "" : " · " + note) +
-        (sample || demo ? "" : " · " + fmtDate(m.date, true) + " · " + m.build) };
-  }
-  function showScreen(key) {
-    screen = S.findIndex(function (view) { return view.key === key; });
-    variant = "";
-  }
-  var menu = $("features");
-  var smallViewport = window.matchMedia("(max-width: 879px)");
-  function fillMenu() {
-    menu.length = 1;
-    (smallViewport.matches ? S : extra).forEach(function (item) { menu.add(new Option(item.label, item.key)); });
-    menu.value = smallViewport.matches || S[screen].files ? S[screen].key : "";
-  }
-  fillMenu();
-  smallViewport.addEventListener("change", fillMenu);
-  menu.onchange = function () {
-    if (!menu.value) return;
-    showScreen(menu.value);
-    if (!capture(M[sel[active]])) {
-      var ids = M.map(function (m, i) { return capture(m) ? i : -1; }).filter(function (i) { return i >= 0; });
-      setBuild(active, active ? ids[ids.length - 1] : ids[0]);
-      return;
-    }
-    render(true);
-  };
-  $("variants").onclick = function (e) {
-    var button = e.target.closest("button");
-    if (!button) return;
-    variant = button.dataset.file;
-    render(true);
-    $("variants").querySelector('[aria-pressed="true"]').focus({preventScroll:true});
-  };
+  var pair = $("pair");
+  var rail = $("rail");
+  var playBtn = $("playBtn");
+  var playLabel = $("playLabel");
+  var resetBtn = $("resetBtn");
+  var scrubSpan = $("scrubSpan");
 
-  $("tabs").innerHTML = S.slice(0, 4).map(function (s, i) {
-    return '<button type="button" data-screen="' + i + '" aria-pressed="' + (i === 0) + '">' + esc(s.label) + "</button>";
+  $("tabs").innerHTML = S.map(function (s, i) {
+    return '<button type="button" id="tab-' + esc(s.key) + '" data-screen="' + i + '" aria-pressed="' + (i === 0) + '">' + esc(s.label) + "</button>";
   }).join("");
+
+  rail.style.gridTemplateColumns = "repeat(" + M.length + ", minmax(0, 1fr))";
+  /* Choose well-spaced labels along the 17-node scrubber so text never collides */
+  var labeledIds = { "00": 1, "03": 1, "08": 1, "10": 1, "12": 1, "15": 1 };
+  labeledIds[M[M.length - 1].id] = 1;
 
   rail.innerHTML = M.map(function (m, i) {
-    return '<li><button type="button" data-build="' + i + '" class="' + (m.major ? "major" : "") + '">' +
-      '<span class="r-date">' + esc(fmtDate(m.date)) + "</span>" +
-      '<span class="r-title">' + esc(tour[m.id][0]) + "</span>" +
-      '<span class="r-marks"><span class="mk mk0">Before</span><span class="mk mk1">After</span></span></button></li>';
+    var isEdge = i === 0 || i === M.length - 1;
+    var showLbl = labeledIds[m.id] || isEdge;
+    var tip = fmtDate(m.date) + " · " + shortLabel(m) + " (" + m.build + ")";
+    return '<li><button type="button" data-build="' + i + '" class="' + (m.major ? "major" : "") + '" data-tip="' + esc(tip) + '" aria-label="' + esc(tip) + '">' +
+      '<span class="dot" aria-hidden="true"></span>' +
+      (showLbl ? '<span class="r-lbl' + (isEdge ? " edge-lbl" : "") + '">' + esc(fmtDate(m.date)) + "</span>" : '<span class="r-lbl" aria-hidden="true"></span>') +
+      "</button></li>";
   }).join("");
 
-  pair.innerHTML = [0, 1].map(function (s) {
+  /* Vertical build list beside the phones (desktop). */
+  var buildList = $("buildList");
+  buildList.innerHTML = M.map(function (m, i) {
+    return '<li><button type="button" data-build="' + i + '" class="' + (m.major ? "major" : "") + '" aria-label="' +
+      esc(fmtDate(m.date, true) + ", " + m.build + ": " + shortLabel(m)) + '">' +
+      '<span class="b-date">' + esc(fmtDate(m.date)) + '</span>' +
+      '<span class="b-title">' + esc(shortLabel(m)) + '</span>' +
+      '<span class="b-mark b-before">Before</span><span class="b-mark b-after">After</span></button></li>';
+  }).join("");
+
+  var buildOptionsHtml = M.map(function (m, i) {
+    return '<option value="' + i + '">' + esc(fmtDate(m.date) + " · " + shortLabel(m)) + "</option>";
+  }).join("");
+
+  var sideHtml = function (s) {
+    var isAfter = s === 1;
     return '<div class="side" data-side="' + s + '">' +
-      '<div class="side-head">' +
-      '<button type="button" class="step" data-step="-1" aria-label="Older build">‹</button>' +
-      '<p class="side-label"><span class="side-name">' + (s ? "After" : "Before") + '</span> <span class="side-date"></span> <span class="side-build"></span></p>' +
-      '<button type="button" class="step" data-step="1" aria-label="Newer build">›</button>' +
+      '<div class="side-bar">' +
+        '<div class="side-role-row">' +
+          '<span class="role-tag" data-role-tag>' + (isAfter ? "Latest" : "Start") + "</span>" +
+          (isAfter
+            ? '<span class="theme-chip-toggle" id="todayToggle" hidden role="group" aria-label="Latest dashboard session">' +
+                '<button type="button" data-today="0" aria-pressed="true" title="Matched Midnight Yesterday capture">Matched</button>' +
+                '<button type="button" data-today="1" aria-pressed="false" title="Today on a real phone, with the check-in">Today</button>' +
+              "</span>"
+            : "") +
+        "</div>" +
+        '<div class="picker-row">' +
+          '<button type="button" class="step" data-step="-1" aria-label="Previous build">‹</button>' +
+          '<select class="build-select" id="' + (isAfter ? "selAfter" : "selBefore") + '" aria-label="' + (isAfter ? "After build" : "Before build") + '">' + buildOptionsHtml + "</select>" +
+          '<button type="button" class="step" data-step="1" aria-label="Next build">›</button>' +
+        "</div>" +
       "</div>" +
       '<button type="button" class="phone-btn stage" aria-label="">' +
-      '<span class="phone"><img class="shot on" alt="" width="720" height="1600"><img class="shot" alt="" width="720" height="1600" aria-hidden="true">' +
-      '<span class="missing" hidden>Not in this build yet</span></span></button>' +
-      '<p class="side-title"><a href="#"></a></p>' +
-      "</div>";
-  }).join("");
+        '<span class="phone">' +
+          '<img class="shot on" alt="" width="720" height="1600" decoding="async">' +
+          '<img class="shot" alt="" width="720" height="1600" decoding="async" aria-hidden="true">' +
+        "</span>" +
+        '<span class="zoom-badge" aria-hidden="true">Zoom</span>' +
+      "</button>" +
+      '<p class="side-caption"><a href="#"></a></p>' +
+    "</div>";
+  };
+
+  pair.innerHTML = sideHtml(0) +
+    '<div class="pair-arrow" aria-hidden="true">' +
+      '<span class="pair-arrow-circle">→</span>' +
+      '<span class="pair-arrow-delta" id="pairDelta"></span>' +
+    "</div>" +
+    sideHtml(1);
 
   var sides = pair.querySelectorAll(".side");
   var shownSrc = [null, null];
+  var reqToken = [0, 0];
+
+  function captureFor(m, isAfterSlot) {
+    var view = S[screenIdx];
+    var key = view.key;
+    var file = m.screens[key];
+    if (!file) return null;
+
+    if (isAfterSlot && key === "dashboard" && m.id === "17" && latestTodayMode) {
+      return {
+        src: full("17", "dashboard-today"),
+        note: "Today · real phone",
+        caption: "Dashboard · Today, real phone · " + fmtDate(m.date, true) + " · " + m.build
+      };
+    }
+
+    return {
+      src: full(m.id, file),
+      note: shortLabel(m) + " · " + m.build,
+      caption: view.label + " · " + fmtDate(m.date, true) + " · " + m.build + " (" + m.title + ")"
+    };
+  }
 
   function setImage(s, src, alt) {
-    var box = sides[s], imgs = box.querySelectorAll(".shot");
+    var box = sides[s];
+    var imgs = box.querySelectorAll(".shot");
     var front = box.querySelector(".shot.on") || imgs[0];
     var back = front === imgs[0] ? imgs[1] : imgs[0];
-    box.querySelector(".missing").hidden = !!src;
-    if (!src) { each(imgs, function (im) { im.classList.remove("on"); im.removeAttribute("src"); }); shownSrc[s] = null; return; }
-    if (shownSrc[s] === src) { front.alt = alt; return; }
-    shownSrc[s] = src;
-    var swap = function () {
-      if (shownSrc[s] !== src) return;
+
+    if (!src) return;
+    if (shownSrc[s] === src && front.getAttribute("src") === src) {
+      front.alt = alt;
+      return;
+    }
+
+    var token = ++reqToken[s];
+    var commitSwap = function () {
+      if (reqToken[s] !== token) return;
+      shownSrc[s] = src;
       back.alt = alt;
-      back.classList.add("on"); front.classList.remove("on");
-      back.removeAttribute("aria-hidden"); front.setAttribute("aria-hidden", "true");
+      back.classList.add("on");
+      front.classList.remove("on");
+      back.removeAttribute("aria-hidden");
+      front.setAttribute("aria-hidden", "true");
     };
+
     back.onload = null;
-    if (reduceMotion || !front.getAttribute("src")) { back.src = src; swap(); }
-    else { back.onload = swap; back.src = src; if (back.complete && back.naturalWidth) { back.onload = null; swap(); } }
+    back.onerror = null;
+
+    if (reduceMotion || !front.getAttribute("src")) {
+      back.src = src;
+      commitSwap();
+      return;
+    }
+
+    back.onload = commitSwap;
+    back.onerror = function () {
+      if (reqToken[s] !== token) return;
+      /* Retry direct assignment on transient failure so stale frame never sticks */
+      front.src = src;
+      front.alt = alt;
+      shownSrc[s] = src;
+    };
+    back.src = src;
+    if (back.complete && back.naturalWidth) {
+      back.onload = null;
+      commitSwap();
+    }
   }
 
-  // Skip gaps when stepping through a single screen. A rail selection
-  // can still land on a build whose opposite side lacks that feature.
-  function nextIndex(side, direction) {
-    var i = sel[side] + direction;
-    while (M[i] && !capture(M[i])) i += direction;
-    return M[i] ? i : sel[side];
+  function stopPlay() {
+    if (playTimer) {
+      clearInterval(playTimer);
+      playTimer = null;
+    }
+    playBtn.setAttribute("aria-pressed", "false");
+    playBtn.querySelector(".play-ic").textContent = "▶";
+    playLabel.textContent = "Play 17 builds";
   }
 
-  function render(announce) {
-    var key = S[screen].key;
-    menu.value = smallViewport.matches || S[screen].files ? key : "";
-    var current = capture(M[sel[active]]);
-    var controls = (narrow.matches || (current && current.choices.length)) ? current : capture(M[sel[1-active]]);
-    $("variants").innerHTML = controls ? controls.choices.map(function (v) {
-      return '<button type="button" data-file="' + esc(v[1]) + '" aria-pressed="' +
-        (controls.file === v[1]) + '">' + esc(v[0]) + '</button>';
-    }).join("") : "";
-    pair.dataset.active = active;
+  function renderCompare(shouldAnnounce) {
+    var view = S[screenIdx];
+    var showTodaySwitch = view.key === "dashboard" && M[sel[1]].id === "17";
+    var todayToggle = $("todayToggle");
+    if (todayToggle) {
+      todayToggle.hidden = !showTodaySwitch;
+      each(todayToggle.querySelectorAll("button"), function (b) {
+        b.setAttribute("aria-pressed", String((+b.dataset.today === 1) === latestTodayMode));
+      });
+    }
+
     [0, 1].forEach(function (s) {
-      var m = M[sel[s]], shot = capture(m), box = sides[s];
-      var label = shot ? shot.caption : S[screen].label + " · No capture for this build";
-      if (!shot && S[screen].files && m.id < Object.keys(S[screen].files).sort()[0]) {
-        label = S[screen].label + " · No earlier capture";
-      }
-      var missing = box.querySelector(".missing");
-      if (!shot) {
-        missing.innerHTML = '<strong>' + esc(S[screen].label) + '</strong><span>No capture for ' +
-          esc(fmtDate(m.date)) + '.</span>';
-      }
-      box.querySelector(".stage").setAttribute("aria-disabled", String(!shot));
-      setImage(s, shot && shot.src, label);
-      box.querySelector(".side-date").textContent = fmtDate(m.date, true);
-      box.querySelector(".side-build").textContent = m.build;
-      var a = box.querySelector(".side-title a");
-      a.textContent = shot ? shot.note : "View " + tour[m.id][0] + " in the timeline";
-      a.href = "#m-" + m.id;
-      box.querySelector(".stage").setAttribute("aria-label", (s ? "After: " : "Before: ") + label + (shot ? ". Enlarge." : "") + " Arrow keys change the build.");
-      box.querySelector('[data-step="-1"]').disabled = nextIndex(s, -1) === sel[s];
-      box.querySelector('[data-step="1"]').disabled = nextIndex(s, 1) === sel[s];
-      box.classList.toggle("active", s === active);
-      [sel[s] - 1, sel[s] + 1].forEach(function (j) {
-        var n = M[j], f = n && capture(n);
-        if (f) preload(f.src);
+      var idx = sel[s];
+      var m = M[idx];
+      var shot = captureFor(m, s === 1);
+      var box = sides[s];
+
+      var roleTag = box.querySelector("[data-role-tag]");
+      if (s === 0) roleTag.textContent = idx === 0 ? "Start" : "Before";
+      else roleTag.textContent = idx === M.length - 1 ? "Latest" : "After";
+
+      var selectEl = box.querySelector(".build-select");
+      selectEl.value = String(idx);
+
+      setImage(s, shot && shot.src, shot ? shot.caption : view.label);
+
+      var link = box.querySelector(".side-caption a");
+      link.textContent = shot ? shot.note + "\u00a0\u2193" : m.title;
+      link.href = "#m-" + m.id;
+
+      var stage = box.querySelector(".stage");
+      stage.setAttribute("aria-label", (s ? "After: " : "Before: ") + (shot ? shot.caption : view.label) + ". Click to enlarge.");
+
+      box.querySelector('[data-step="-1"]').disabled = idx <= 0;
+      box.querySelector('[data-step="1"]').disabled = idx >= M.length - 1;
+
+      /* Preload adjacent builds for instant stepping */
+      [idx - 1, idx + 1].forEach(function (adj) {
+        if (M[adj]) {
+          var nextShot = captureFor(M[adj], s === 1);
+          if (nextShot) preload(nextShot.src);
+        }
       });
     });
-    each($("tabs").children, function (b) { b.setAttribute("aria-pressed", String(+b.dataset.screen === screen)); });
-    each($("sides").children, function (b) { b.setAttribute("aria-pressed", String(+b.dataset.side === active)); });
-    each(rail.querySelectorAll("button"), function (b, i) {
-      b.classList.toggle("sel0", i === sel[0]);
-      b.classList.toggle("sel1", i === sel[1]);
-      if (i === sel[active]) b.setAttribute("aria-current", "true"); else b.removeAttribute("aria-current");
-      b.setAttribute("aria-label", fmtDate(M[i].date, true) + ", " + M[i].build + ": " + M[i].title +
-        (i === sel[0] ? ". Shown as Before" : "") + (i === sel[1] ? ". Shown as After" : ""));
+
+    var diff = sel[1] - sel[0];
+    var deltaText = diff === 0 ? "Same build" : "+" + diff + (diff === 1 ? " build" : " builds");
+    $("pairDelta").textContent = deltaText;
+    scrubSpan.textContent = fmtDate(M[sel[0]].date) + " → " + fmtDate(M[sel[1]].date) + " (" + deltaText + ")";
+
+    resetBtn.hidden = sel[0] === 0 && sel[1] === M.length - 1 && latestTodayMode;
+
+    each($("tabs").children, function (b) {
+      b.setAttribute("aria-pressed", String(+b.dataset.screen === screenIdx));
     });
-    var cur = rail.querySelector('[aria-current="true"]');
-    if (cur && rail.scrollWidth > rail.clientWidth + 4) {
-      rail.scrollTo({ left: rail.scrollLeft + cur.getBoundingClientRect().left - rail.getBoundingClientRect().left - (rail.clientWidth - cur.clientWidth) / 2, behavior: reduceMotion ? "auto" : "smooth" });
-    }
-    if (announce) {
-      var m = M[sel[active]];
-      $("announce").textContent = (active ? "After: " : "Before: ") + fmtDate(m.date, true) + ", " + m.build + ", " + (current ? current.caption : "No capture");
+
+    each(buildList.querySelectorAll("button"), function (btn, i) {
+      btn.classList.toggle("sel0", i === sel[0] && sel[0] !== sel[1]);
+      btn.classList.toggle("sel1", i === sel[1]);
+      if (i === sel[1]) btn.setAttribute("aria-current", "true");
+      else btn.removeAttribute("aria-current");
+    });
+
+    var railItems = rail.querySelectorAll("li");
+    each(railItems, function (li, i) {
+      var btn = li.querySelector("button");
+      li.classList.toggle("in-range", i > sel[0] && i <= sel[1]);
+      btn.classList.toggle("sel0", i === sel[0] && sel[0] !== sel[1]);
+      btn.classList.toggle("sel1", i === sel[1]);
+      if (i === sel[1]) btn.setAttribute("aria-current", "true");
+      else btn.removeAttribute("aria-current");
+    });
+
+    if (shouldAnnounce) {
+      var mAfter = M[sel[1]];
+      $("announce").textContent = view.label + " comparison: " + fmtDate(M[sel[0]].date) + " versus " + fmtDate(mAfter.date) + " (" + mAfter.build + ")";
     }
   }
-  function setBuild(s, i) {
-    sel[s] = Math.max(0, Math.min(M.length - 1, i));
-    active = s;
-    if (sel[0] > sel[1]) {
-      sel.reverse();
-      active = 1 - s;
+
+  function updateSideBuild(s, nextIdx) {
+    var clamped = Math.max(0, Math.min(M.length - 1, nextIdx));
+    sel[s] = clamped;
+    /* Keep chronological order intuitive without swapping left/right slots */
+    if (s === 0 && sel[0] > sel[1]) {
+      sel[1] = sel[0];
+    } else if (s === 1 && sel[1] < sel[0]) {
+      sel[0] = sel[1];
     }
-    render(true);
+    renderCompare(true);
   }
 
   $("tabs").addEventListener("click", function (e) {
-    var b = e.target.closest("button"); if (!b) return;
-    showScreen(S[+b.dataset.screen].key); render(true);
+    var b = e.target.closest("button");
+    if (!b) return;
+    screenIdx = +b.dataset.screen;
+    renderCompare(true);
   });
-  $("sides").addEventListener("click", function (e) {
-    var b = e.target.closest("button"); if (!b) return;
-    active = +b.dataset.side; render(true);
+
+  var todayToggleEl = $("todayToggle");
+  if (todayToggleEl) {
+    todayToggleEl.addEventListener("click", function (e) {
+      var b = e.target.closest("button");
+      if (!b) return;
+      stopPlay();
+      latestTodayMode = +b.dataset.today === 1;
+      renderCompare(true);
+    });
+  }
+
+  var onRailClick = function (e) {
+    var b = e.target.closest("button");
+    if (!b) return;
+    stopPlay();
+    var idx = +b.dataset.build;
+    if (idx < sel[0]) sel[0] = 0;
+    sel[1] = idx;
+    renderCompare(true);
+  };
+  rail.addEventListener("click", onRailClick);
+  buildList.addEventListener("click", onRailClick);
+
+  playBtn.addEventListener("click", function () {
+    if (playTimer) {
+      stopPlay();
+      return;
+    }
+    latestTodayMode = false;
+    sel[0] = 0;
+    if (sel[1] >= M.length - 1 || sel[1] <= 0) sel[1] = 1;
+    playBtn.setAttribute("aria-pressed", "true");
+    playBtn.querySelector(".play-ic").textContent = "❚❚";
+    playLabel.textContent = "Pause";
+    renderCompare(true);
+
+    playTimer = setInterval(function () {
+      if (sel[1] >= M.length - 1) {
+        stopPlay();
+        return;
+      }
+      sel[1] += 1;
+      renderCompare(false);
+      if (sel[1] >= M.length - 1) {
+        stopPlay();
+      }
+    }, 950);
   });
-  rail.addEventListener("click", function (e) {
-    var b = e.target.closest("button"); if (!b) return;
-    var index = +b.dataset.build;
-    showScreen(tour[M[index].id][1]);
-    setBuild(active, index);
+
+  resetBtn.addEventListener("click", function () {
+    stopPlay();
+    sel = [0, M.length - 1];
+    latestTodayMode = true;
+    renderCompare(true);
   });
+
   each(sides, function (box, s) {
     box.addEventListener("click", function (e) {
       var st = e.target.closest(".step");
-      if (st) { setBuild(s, nextIndex(s, +st.dataset.step)); return; }
-      if (s !== active && !narrow.matches) { active = s; render(false); }
-    });
-    var stage = box.querySelector(".stage");
-    stage.addEventListener("keydown", function (e) {
-      if (e.key === "ArrowLeft") { setBuild(s, nextIndex(s, -1)); e.preventDefault(); }
-      else if (e.key === "ArrowRight") { setBuild(s, nextIndex(s, 1)); e.preventDefault(); }
-    });
-    /* Swipe: on a phone-width screen it flips Before/After, elsewhere it steps the build. */
-    var sx = null, sy = 0, swiped = false;
-    stage.addEventListener("pointerdown", function (e) { sx = e.clientX; sy = e.clientY; swiped = false; });
-    stage.addEventListener("pointerup", function (e) {
-      if (sx === null) return;
-      var dx = e.clientX - sx, dy = e.clientY - sy; sx = null;
-      if (Math.abs(dx) > 40 && Math.abs(dx) > Math.abs(dy)) {
-        swiped = true;
-        if (narrow.matches) { active = dx < 0 ? 1 : 0; render(true); }
-        else setBuild(s, nextIndex(s, dx < 0 ? 1 : -1));
+      if (st) {
+        stopPlay();
+        updateSideBuild(s, sel[s] + (+st.dataset.step));
       }
     });
-    stage.addEventListener("pointercancel", function () { sx = null; });
-    stage.addEventListener("click", function (e) {
-      e.stopPropagation();
-      if (swiped) { swiped = false; return; }
-      if (s !== active && !narrow.matches) { active = s; render(false); }
-      /* Fullscreen with build navigation for this screen. */
-      if (!capture(M[sel[s]])) return;
-      var list = [], start = 0;
+
+    var selectEl = box.querySelector(".build-select");
+    selectEl.addEventListener("change", function () {
+      stopPlay();
+      updateSideBuild(s, +selectEl.value);
+    });
+
+    var stage = box.querySelector(".stage");
+    stage.addEventListener("keydown", function (e) {
+      if (e.key === "ArrowLeft") {
+        stopPlay();
+        updateSideBuild(s, sel[s] - 1);
+        e.preventDefault();
+      } else if (e.key === "ArrowRight") {
+        stopPlay();
+        updateSideBuild(s, sel[s] + 1);
+        e.preventDefault();
+      }
+    });
+
+    stage.addEventListener("click", function () {
+      stopPlay();
+      var list = [];
+      var startIdx = 0;
       M.forEach(function (m, i) {
-        var f = capture(m);
+        var f = captureFor(m, s === 1 && i === sel[1]);
         if (!f) return;
-        if (i === sel[s]) start = list.length;
-        if (list.some(function (x) { return x.src === f.src; })) {
-          if (i === sel[s]) start = list.findIndex(function (x) { return x.src === f.src; });
-          return;
-        }
+        if (i === sel[s]) startIdx = list.length;
         list.push({ src: f.src, caption: f.caption });
       });
       galleries.explore = list;
-      openZoom("explore", start, stage);
+      openZoom("explore", startIdx, stage);
     });
   });
-  narrow.addEventListener("change", function () { render(false); });
-  render(false);
 
-  /* Hippo follows the colour scheme. */
-  var dark = window.matchMedia("(prefers-color-scheme: dark)");
-  var setPeek = function () {
-    each(document.querySelectorAll("[data-peek]"), function (im) {
-      im.src = "img/art/peek-" + (im.dataset.peek || (dark.matches ? "midnight" : "paper")) + ".webp";
-    });
-  };
-  setPeek();
-  if (dark.addEventListener) dark.addEventListener("change", setPeek);
+  renderCompare(false);
 
-  /* ---------- Timeline ---------- */
+  /* ---------- Section 2: Chapters & Progressive Story Cards ---------- */
   var detailsHtml = function (m) {
-    var d = m.details || {}, rows = [];
-    [["problem", "The problem"], ["change", "What changed"], ["why", "Why this way"], ["note", "Note"]].forEach(function (p) {
+    var d = m.details || {};
+    var rows = [];
+    [["problem", "Problem"], ["change", "What changed"], ["why", "Why this approach"], ["note", "Note"]].forEach(function (p) {
       if (d[p[0]]) rows.push("<div><dt>" + p[1] + "</dt><dd>" + esc(d[p[0]]) + "</dd></div>");
     });
-    rows.push("<div><dt>Build</dt><dd>" + esc(m.build + " · " + m.source) + (m.prs ? " · pull requests " + esc(m.prs) : "") + "</dd></div>");
+    rows.push("<div><dt>Build</dt><dd>" + esc(m.build + " · " + m.source) + (m.prs ? " · PR " + esc(m.prs) : "") + "</dd></div>");
     return '<details class="behind"><summary>Behind the change</summary><dl>' + rows.join("") + "</dl></details>";
   };
-  var head = function (m, h) {
-    return '<p class="ms-meta"><time datetime="' + m.date + '">' + esc(fmtDate(m.date, true)) + "</time>" +
+
+  var metaAndTitleHtml = function (m) {
+    return '<p class="ms-meta"><time datetime="' + esc(m.date) + '">' + esc(fmtDate(m.date, true)) + "</time>" +
+      "<span>· " + esc(m.build) + "</span>" +
       (m.tag ? '<span class="tag">' + esc(m.tag) + "</span>" : "") + "</p>" +
-      "<" + h + ">" + esc(m.title) + "</" + h + ">" +
+      "<h3>" + esc(m.title) + "</h3>" +
       '<p class="ms-summary">' + esc(m.summary) + "</p>";
   };
 
-  var layouts = {
-    spotlight: function (m, flip) {
-      var ex = m.extras || [];
-      if (m.id === "17") ex = [{ demo: true }].concat(ex);
-      return '<div class="spot' + (flip ? " flip" : "") + '">' +
-        '<div class="spot-text">' + head(m, "h3") + detailsHtml(m) + "</div>" +
-        '<div class="spot-phones n' + Math.min(ex.length, 3) + '">' +
-        ex.map(function (e, i) {
-          if (e.demo) return '<figure class="lead">' +
-          phone({group:"timeline", id:"17", file:"dashboard-today", caption:"Today · Midnight · real phone"}) +
-          '<figcaption>Today, with the check-in at the top</figcaption></figure>';
-          return fig(m, e, i ? "" : "lead", "(max-width: 639px) 70vw, 320px"); }).join("") +
-        "</div></div>";
-    },
-    wide: function (m) {
-      return '<div class="wide">' +
-        '<div class="wide-text">' + head(m, "h3") + detailsHtml(m) + "</div>" +
-        '<div class="wide-phones">' + (m.extras || []).map(function (e) { return fig(m, e, "", "(max-width: 639px) 70vw, 340px"); }).join("") + "</div></div>";
-    },
-    themes: function (m) {
-      var t = m.themes;
-      t.forEach(function (th) { addShot("timeline", full(m.id, th.file), th.name + " theme · " + fmtDate(m.date) + ", " + m.build); });
-      return '<div class="themes" style="--glow:' + t[0].swatch + '">' +
-        '<div class="spot-text">' + head(m, "h3") +
-        '<div class="swatches" role="group" aria-label="Theme">' +
-        t.map(function (th, i) {
-          return '<button type="button" data-theme-i="' + i + '" aria-pressed="' + (i === 0) + '" style="--sw:' + th.swatch + '"><span class="dot" aria-hidden="true"></span>' + esc(th.name) + "</button>";
-        }).join("") + "</div>" + detailsHtml(m) + "</div>" +
-        '<div class="theme-stage">' +
-        '<figure class="lead"><button type="button" class="phone-btn" data-theme-zoom aria-label="Enlarge: theme screenshot"><span class="phone">' +
-        t.map(function (th, i) {
-          return '<img class="shot' + (i ? "" : " on") + '" src="' + thumb(m.id, th.file) + '" srcset="' + thumb(m.id, th.file) + " 360w, " + full(m.id, th.file) + ' 720w" sizes="(max-width: 639px) 70vw, 320px" width="360" height="800" loading="lazy" alt="' + esc("Dashboard in the " + th.name + " theme, " + m.build) + '"' + (i ? ' aria-hidden="true"' : "") + ">";
-        }).join("") + '</span></button><figcaption data-theme-cap>' + esc(t[0].name) + "</figcaption></figure>" +
-        (m.extras || []).map(function (e) { return fig(m, e, "", "(max-width: 639px) 60vw, 260px"); }).join("") +
-        "</div></div>";
-    },
-    tabs: function (m) {
-      var t = m.tabs;
-      t.forEach(function (tb) { addShot("timeline", full(m.id, tb.file), "Reports: " + tb.label + " · " + fmtDate(m.date) + ", " + m.build); });
-      return '<div class="spot flip tabs-l">' +
-        '<div class="spot-text">' + head(m, "h3") + detailsHtml(m) + "</div>" +
-        '<div class="tab-stage"><div class="seg" role="group" aria-label="Reports period">' +
-        t.map(function (tb, i) { return '<button type="button" data-tab-i="' + i + '" aria-pressed="' + (i === 0) + '">' + esc(tb.label) + "</button>"; }).join("") +
-        '</div><button type="button" class="phone-btn" data-tab-zoom aria-label="Enlarge: Reports"><span class="phone">' +
-        t.map(function (tb, i) {
-          return '<img class="shot' + (i ? "" : " on") + '" src="' + thumb(m.id, tb.file) + '" srcset="' + thumb(m.id, tb.file) + " 360w, " + full(m.id, tb.file) + ' 720w" sizes="(max-width: 639px) 80vw, 340px" width="360" height="800" loading="lazy" alt="' + esc("Reports, " + tb.label + " tab, " + m.build) + '"' + (i ? ' aria-hidden="true"' : "") + ">";
-        }).join("") + "</span></button></div></div>";
-    },
-    checkin: function (m) {
-      var c = m.checkin, moods = c.moods;
-      moods.forEach(function (md) { addShot("checkin", full(m.id, md.file), "Daily check-in: " + md.label + " · " + c.build + ", Peach Rose"); });
-      var dashI = addShot("checkin", full(m.id, c.dashboard), "Dashboard with the check-in banner · " + c.build + ", Peach Rose");
-      var icon = {
-        calm: '<path d="M6 18c0-7 5-12 12-12 0 7-5 12-12 12Zm0 0 7-7"/>',
-        balanced: '<circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/>',
-        overwhelmed: '<path d="M7 18h10a4 4 0 0 0 .5-8A6 6 0 0 0 6 9.5 4.3 4.3 0 0 0 7 18Z"/>'
-      };
-      return '<div class="checkin" data-mood="initial">' +
-        '<div class="ci-text">' + head(m, "h3") +
-        '<div class="moods" role="group" aria-label="How did today feel?">' +
-        moods.slice(1).map(function (md, i) {
-          return '<button type="button" data-mood-i="' + (i + 1) + '" aria-pressed="false"><svg viewBox="0 0 24 24" aria-hidden="true">' + icon[md.key] + "</svg>" + esc(md.label) + "</button>";
-        }).join("") + "</div>" +
-        '<p class="ci-note">Pick a mood. Captured in ' + esc(c.build) + " with the Peach Rose theme.</p>" +
+  /* Renderers for each major milestone layout — always uniform 2-column rhythm */
+  var renderMajorCard = function (m) {
+    /* 1. Latest milestone (#m-17): Today phone + interactive switcher for Journey / Block / Welcome */
+    if (m.id === "17") {
+      var views17 = [
+        { label: "Focus Journey", file: "journey", caption: "Focus journey on a real phone, with a week of check-ins" },
+        { label: "Block screen", file: "block-screen", caption: "Block screen suggesting alternatives" },
+        { label: "Welcome", file: "onboarding-1", caption: "Onboarding welcome with the hippo" }
+      ];
+      var base17 = galleries.timeline ? galleries.timeline.length : 0;
+      var todayFig = "<figure>" +
+        phoneBtnHtml({
+          group: "timeline",
+          id: "17",
+          file: "dashboard-today",
+          caption: "Today, with the check-in · real phone",
+          sizes: "(max-width: 639px) 46vw, 230px"
+        }) +
+        "<figcaption>Today, with the check-in at the top</figcaption></figure>";
+
+      var switcherBase = galleries.timeline.length;
+      views17.forEach(function (v) {
+        addShot("timeline", full(m.id, v.file), v.caption + " · " + fmtDate(m.date, true) + " (" + m.build + ")");
+      });
+
+      return '<article class="story-card" id="m-' + esc(m.id) + '" data-latest-card data-zoom-base="' + switcherBase + '">' +
+        '<div class="card-copy">' +
+          metaAndTitleHtml(m) +
+          '<div class="card-controls">' +
+            '<span class="ctrl-label">Companion screens</span>' +
+            '<div class="pill-group" role="group" aria-label="Latest build screens">' +
+              views17.map(function (v, i) {
+                return '<button type="button" data-v17="' + i + '" data-cap="' + esc(v.caption) + '" aria-pressed="' + (i === 0) + '">' + esc(v.label) + "</button>";
+              }).join("") +
+            "</div>" +
+          "</div>" +
+          detailsHtml(m) +
         "</div>" +
-        '<figure class="ci-dash"><button type="button" class="phone-btn" data-group="checkin" data-zoom="' + dashI + '" aria-label="Enlarge: dashboard with the check-in banner">' +
-        '<span class="phone"><img src="' + thumb(m.id, c.dashboard) + '" srcset="' + thumb(m.id, c.dashboard) + " 360w, " + full(m.id, c.dashboard) + ' 720w" sizes="(max-width: 639px) 60vw, 240px" width="360" height="800" loading="lazy" alt="Dashboard with the hippo peeking over a How did today feel? banner"></span></button>' +
-        "<figcaption>The hippo peeks in on today's dashboard</figcaption></figure>" +
-        '<figure class="ci-main"><button type="button" class="phone-btn" data-mood-zoom aria-label="Enlarge: daily check-in"><span class="phone">' +
-        moods.map(function (md, i) {
-          return '<img class="shot' + (i ? "" : " on") + '" src="' + thumb(m.id, md.file) + '" srcset="' + thumb(m.id, md.file) + " 360w, " + full(m.id, md.file) + ' 720w" sizes="(max-width: 639px) 80vw, 340px" width="360" height="800" loading="lazy" alt="' + esc("Daily check-in, " + md.label) + '"' + (i ? ' aria-hidden="true"' : "") + ">";
-        }).join("") + "</span></button></figure>" +
-        "</div>" + gesture(m) + '<div class="ci-after">' + detailsHtml(m) +
-        (m.extras && m.extras.length ? '<div class="mini">' + m.extras.map(function (e) { return fig(m, e, "", "180px"); }).join("") + "</div>" : "") + "</div>";
+        '<div class="card-stage">' +
+          todayFig +
+          '<figure class="v17-stage">' +
+            '<button type="button" class="phone-btn" data-v17-zoom aria-label="Enlarge companion screenshot">' +
+              '<span class="phone">' +
+                views17.map(function (v, i) {
+                  return '<img class="shot' + (i === 0 ? " on" : "") + '" src="' + thumb(m.id, v.file) + '" srcset="' + thumb(m.id, v.file) + " 360w, " + full(m.id, v.file) + ' 720w" sizes="(max-width: 639px) 46vw, 230px" width="360" height="800" loading="lazy" alt="' + esc(v.caption) + '"' + (i ? ' aria-hidden="true"' : "") + ">";
+                }).join("") +
+              '</span><span class="zoom-badge" aria-hidden="true">Zoom</span>' +
+            "</button>" +
+            '<figcaption data-v17-cap>' + esc(views17[0].caption) + "</figcaption>" +
+          "</figure>" +
+        "</div>" +
+      "</article>";
+    }
+
+    /* 2. Themes & Preferred usage (#m-08): 2 balanced phones (Theme switcher + Soft target/Picker switcher) */
+    if (m.layout === "themes" && m.themes) {
+      var tList = m.themes;
+      var themeBase = galleries.timeline ? galleries.timeline.length : 0;
+      tList.forEach(function (th) {
+        addShot("timeline", full(m.id, th.file), th.name + " theme · " + fmtDate(m.date, true) + " (" + m.build + ")");
+      });
+
+      var ex08 = m.extras || [];
+      var ex08Base = galleries.timeline.length;
+      ex08.forEach(function (e) {
+        addShot("timeline", full(m.id, e.file), e.caption + " · " + fmtDate(m.date, true) + " (" + m.build + ")");
+      });
+
+      return '<article class="story-card" id="m-' + esc(m.id) + '" data-themes-card data-theme-base="' + themeBase + '" data-ex08-base="' + ex08Base + '">' +
+        '<div class="card-copy">' +
+          metaAndTitleHtml(m) +
+          '<div class="card-controls">' +
+            '<span class="ctrl-label">Preview palette</span>' +
+            '<div class="swatches" role="group" aria-label="App theme">' +
+              tList.map(function (th, i) {
+                return '<button type="button" data-theme-i="' + i + '" data-name="' + esc(th.name) + '" aria-pressed="' + (i === 0) + '" style="--sw:' + esc(th.swatch) + '"><span class="dot" aria-hidden="true"></span>' + esc(th.name) + "</button>";
+              }).join("") +
+            "</div>" +
+          "</div>" +
+          detailsHtml(m) +
+        "</div>" +
+        '<div class="card-stage">' +
+          '<div class="stage-col">' +
+            '<div class="mini-bar" aria-hidden="true"><button type="button" aria-pressed="true" tabindex="-1">Theme</button></div>' +
+            '<figure style="width:100%">' +
+              '<button type="button" class="phone-btn" data-theme-zoom aria-label="Enlarge theme screenshot">' +
+                '<span class="phone">' +
+                  tList.map(function (th, i) {
+                    return '<img class="shot' + (i === 0 ? " on" : "") + '" src="' + thumb(m.id, th.file) + '" srcset="' + thumb(m.id, th.file) + " 360w, " + full(m.id, th.file) + ' 720w" sizes="(max-width: 639px) 46vw, 230px" width="360" height="800" loading="lazy" alt="' + esc(th.name + " theme") + '"' + (i ? ' aria-hidden="true"' : "") + ">";
+                  }).join("") +
+                '</span><span class="zoom-badge" aria-hidden="true">Zoom</span>' +
+              "</button>" +
+              '<figcaption data-theme-cap>' + esc(tList[0].name + " theme") + "</figcaption>" +
+            "</figure>" +
+          "</div>" +
+          (ex08.length
+            ? '<div class="stage-col">' +
+                (ex08.length > 1
+                  ? '<div class="mini-bar" role="group" aria-label="Additional view">' +
+                      ex08.map(function (e, i) {
+                        var shortLbl = i === 0 ? "Soft target" : "Picker";
+                        return '<button type="button" data-ex08-i="' + i + '" data-cap="' + esc(e.caption) + '" aria-pressed="' + (i === 0) + '">' + esc(shortLbl) + "</button>";
+                      }).join("") +
+                    "</div>"
+                  : "") +
+                '<figure style="width:100%">' +
+                  '<button type="button" class="phone-btn" data-ex08-zoom aria-label="Enlarge soft target screenshot">' +
+                    '<span class="phone">' +
+                      ex08.map(function (e, i) {
+                        return '<img class="shot' + (i === 0 ? " on" : "") + '" src="' + thumb(m.id, e.file) + '" srcset="' + thumb(m.id, e.file) + " 360w, " + full(m.id, e.file) + ' 720w" sizes="(max-width: 639px) 46vw, 230px" width="360" height="800" loading="lazy" alt="' + esc(e.caption) + '"' + (i ? ' aria-hidden="true"' : "") + ">";
+                      }).join("") +
+                    '</span><span class="zoom-badge" aria-hidden="true">Zoom</span>' +
+                  "</button>" +
+                  '<figcaption data-ex08-cap>' + esc(ex08[0].caption) + "</figcaption>" +
+                "</figure>" +
+              "</div>"
+            : "") +
+        "</div>" +
+      "</article>";
+    }
+
+    /* 3. Daily Check-in & Swipe-to-Pause (#m-12): Clean 2-phone interactive stage */
+    if (m.layout === "checkin" && m.checkin) {
+      var c = m.checkin;
+      var moods = c.moods;
+      moods.forEach(function (md) {
+        addShot("checkin", full(m.id, md.file), "Daily check-in: " + md.label + " · " + c.build + " (Peach Rose)");
+      });
+      addShot("checkin", full(m.id, c.swipe.before), "Today's app cards · " + c.build + " (Peach Rose)");
+      addShot("checkin", full(m.id, c.swipe.after), "Card swiped left: pause lock revealed · " + c.build + " (Peach Rose)");
+
+      return '<article class="story-card is-checkin" id="m-' + esc(m.id) + '" data-checkin-card>' +
+        '<div class="card-copy">' +
+          metaAndTitleHtml(m) +
+          '<div class="card-controls">' +
+            '<span class="ctrl-label">Try daily check-in mood</span>' +
+            '<div class="pill-group" role="group" aria-label="How did today feel?">' +
+              moods.map(function (md, i) {
+                var lbl = i === 0 ? "Prompt" : md.label;
+                return '<button type="button" data-mood-i="' + i + '" aria-pressed="' + (i === 0) + '">' + esc(lbl) + "</button>";
+              }).join("") +
+            "</div>" +
+          "</div>" +
+          detailsHtml(m) +
+        "</div>" +
+        '<div class="card-stage">' +
+          '<div class="stage-col">' +
+            '<div class="mini-bar" aria-hidden="true"><button type="button" aria-pressed="true" tabindex="-1">Daily check-in</button></div>' +
+            '<figure style="width:100%">' +
+              '<button type="button" class="phone-btn" data-mood-zoom aria-label="Enlarge daily check-in screenshot">' +
+                '<span class="phone">' +
+                  moods.map(function (md, i) {
+                    return '<img class="shot' + (i === 0 ? " on" : "") + '" src="' + thumb(m.id, md.file) + '" srcset="' + thumb(m.id, md.file) + " 360w, " + full(m.id, md.file) + ' 720w" sizes="(max-width: 639px) 46vw, 230px" width="360" height="800" loading="lazy" alt="' + esc("Daily check-in: " + md.label) + '"' + (i ? ' aria-hidden="true"' : "") + ">";
+                  }).join("") +
+                '</span><span class="zoom-badge" aria-hidden="true">Zoom</span>' +
+              "</button>" +
+              '<figcaption data-mood-cap>How did today feel?</figcaption>' +
+            "</figure>" +
+          "</div>" +
+          '<div class="stage-col" data-gesture-col>' +
+            '<div class="mini-bar" role="group" aria-label="Quick pause gesture">' +
+              '<button type="button" data-swipe-state="0" aria-pressed="true">Card</button>' +
+              '<button type="button" data-swipe-state="1" aria-pressed="false">Swipe left</button>' +
+            "</div>" +
+            '<figure style="width:100%">' +
+              '<div class="g-stage" data-swipe tabindex="0" role="img" aria-label="Today app cards. Drag left or use buttons above to reveal the pause lock.">' +
+                '<span class="phone">' +
+                  '<img class="shot on" src="' + thumb(m.id, c.swipe.before) + '" srcset="' + thumb(m.id, c.swipe.before) + " 360w, " + full(m.id, c.swipe.before) + ' 720w" sizes="(max-width: 639px) 46vw, 230px" width="360" height="800" loading="lazy" alt="">' +
+                  '<img class="shot after" src="' + thumb(m.id, c.swipe.after) + '" srcset="' + thumb(m.id, c.swipe.after) + " 360w, " + full(m.id, c.swipe.after) + ' 720w" sizes="(max-width: 639px) 46vw, 230px" width="360" height="800" loading="lazy" alt="">' +
+                "</span>" +
+              "</div>" +
+              "<figcaption data-swipe-cap>Drag card left to pause app</figcaption>" +
+            "</figure>" +
+          "</div>" +
+        "</div>" +
+      "</article>";
+    }
+
+    /* 4. Reports tabs (#m-14): 1 interactive phone with Week / Month / Year pills */
+    if (m.layout === "tabs" && m.tabs) {
+      var tabs = m.tabs;
+      var tabBase = galleries.timeline ? galleries.timeline.length : 0;
+      tabs.forEach(function (tb) {
+        addShot("timeline", full(m.id, tb.file), "Reports: " + tb.label + " · " + fmtDate(m.date, true) + " (" + m.build + ")");
+      });
+
+      return '<article class="story-card" id="m-' + esc(m.id) + '" data-tabs-card data-tab-base="' + tabBase + '">' +
+        '<div class="card-copy">' +
+          metaAndTitleHtml(m) +
+          '<div class="card-controls">' +
+            '<span class="ctrl-label">Report range</span>' +
+            '<div class="pill-group" role="group" aria-label="Reports period">' +
+              tabs.map(function (tb, i) {
+                return '<button type="button" data-tab-i="' + i + '" data-lbl="' + esc(tb.label) + '" aria-pressed="' + (i === 0) + '">' + esc(tb.label) + "</button>";
+              }).join("") +
+            "</div>" +
+          "</div>" +
+          detailsHtml(m) +
+        "</div>" +
+        '<div class="card-stage single">' +
+          "<figure>" +
+            '<button type="button" class="phone-btn" data-tab-zoom aria-label="Enlarge Reports screenshot">' +
+              '<span class="phone">' +
+                tabs.map(function (tb, i) {
+                  return '<img class="shot' + (i === 0 ? " on" : "") + '" src="' + thumb(m.id, tb.file) + '" srcset="' + thumb(m.id, tb.file) + " 360w, " + full(m.id, tb.file) + ' 720w" sizes="(max-width: 639px) 68vw, 242px" width="360" height="800" loading="lazy" alt="' + esc("Reports: " + tb.label) + '"' + (i ? ' aria-hidden="true"' : "") + ">";
+                }).join("") +
+              '</span><span class="zoom-badge" aria-hidden="true">Zoom</span>' +
+            "</button>" +
+            '<figcaption data-tab-cap>' + esc("Reports · " + tabs[0].label) + "</figcaption>" +
+          "</figure>" +
+        "</div>" +
+      "</article>";
+    }
+
+    /* 5. Standard spotlight / wide major milestone: 1 or 2 balanced phones */
+    var extras = (m.extras || []).slice(0, 2);
+    return '<article class="story-card" id="m-' + esc(m.id) + '">' +
+      '<div class="card-copy">' + metaAndTitleHtml(m) + detailsHtml(m) + "</div>" +
+      '<div class="card-stage' + (extras.length === 1 ? " single" : "") + '">' +
+        extras.map(function (e) { return figHtml(m, e); }).join("") +
+      "</div>" +
+    "</article>";
+  };
+
+  var renderMinorCard = function (m) {
+    var extras = (m.extras || []).slice(0, 2);
+    return '<article class="minor-card" id="m-' + esc(m.id) + '">' +
+      '<div class="card-copy">' + metaAndTitleHtml(m) + detailsHtml(m) + "</div>" +
+      '<div class="card-stage">' +
+        extras.map(function (e) { return figHtml(m, e, "(max-width: 639px) 44vw, 180px"); }).join("") +
+      "</div>" +
+    "</article>";
+  };
+
+  var renderMinorGroup = function (run, groupIdx) {
+    var names = run.map(function (m) { return shortLabel(m); }).join(" · ");
+    var countWord = "+" + run.length + (run.length === 1 ? " intermediate build" : " intermediate builds");
+    return '<div class="minor-group" data-minor-group="' + groupIdx + '">' +
+      '<button type="button" class="minor-bridge" aria-expanded="false">' +
+        '<span class="b-count">' + esc(countWord) + "</span>" +
+        '<span class="b-names">' + esc(names) + "</span>" +
+        '<span class="b-action" data-bridge-lbl>Show ▾</span>' +
+      "</button>" +
+      '<div class="minor-drawer" hidden>' +
+        run.map(renderMinorCard).join("") +
+      "</div>" +
+    "</div>";
+  };
+
+  /* Group milestones into 4 clear narrative chapters */
+  var chapterDefs = [
+    { num: "Chapter 01", title: "Seeing where time goes", span: "Aug – Oct 2026", test: function (m) { return +m.id <= 2; } },
+    { num: "Chapter 02", title: "Gentle nudges, your rules", span: "Oct – Nov 2026", test: function (m) { return +m.id >= 3 && +m.id <= 8; } },
+    { num: "Chapter 03", title: "How the day felt", span: "Dec 2 – Dec 9, 2026", test: function (m) { return +m.id >= 9 && +m.id <= 13; } },
+    { num: "Chapter 04", title: "Progress, not punishment", span: "Dec 10 – Dec 17, 2026", test: function (m) { return +m.id >= 14; } }
+  ];
+
+  var majorTotal = M.filter(function (m) { return !!m.major; }).length;
+  $("btnHighlights").textContent = "Highlights (" + majorTotal + ")";
+  $("btnAllBuilds").textContent = "All " + M.length + " builds";
+
+  var minorGroupCounter = 0;
+  var chaptersHtml = chapterDefs.map(function (ch) {
+    var subset = M.filter(ch.test);
+    if (!subset.length) return "";
+    var blocks = [];
+    var minorRun = [];
+    var flushMinor = function () {
+      if (!minorRun.length) return;
+      blocks.push(renderMinorGroup(minorRun, ++minorGroupCounter));
+      minorRun = [];
+    };
+    subset.forEach(function (m) {
+      if (m.major) {
+        flushMinor();
+        blocks.push(renderMajorCard(m));
+      } else {
+        minorRun.push(m);
+      }
+    });
+    flushMinor();
+    return '<section class="chapter">' +
+      '<header class="chapter-head">' +
+        '<span class="chapter-num">' + esc(ch.num) + "</span>" +
+        '<span class="chapter-title">' + esc(ch.title) + "</span>" +
+        '<span class="chapter-span">' + esc(ch.span) + "</span>" +
+      "</header>" +
+      blocks.join("") +
+    "</section>";
+  }).join("");
+
+  var listEl = $("list");
+  listEl.innerHTML = chaptersHtml;
+
+  /* Global Highlights vs All Builds toggle + individual intermediate bridge toggles */
+  var allMode = false;
+  var setDrawerOpen = function (groupEl, open) {
+    var bridge = groupEl.querySelector(".minor-bridge");
+    var drawer = groupEl.querySelector(".minor-drawer");
+    var lbl = groupEl.querySelector("[data-bridge-lbl]");
+    if (!drawer) return;
+    drawer.hidden = !open;
+    if (bridge) bridge.setAttribute("aria-expanded", String(open));
+    if (lbl) lbl.textContent = open ? "Hide ▴" : "Show ▾";
+  };
+
+  listEl.addEventListener("click", function (e) {
+    var bridge = e.target.closest(".minor-bridge");
+    if (!bridge) return;
+    var groupEl = bridge.closest(".minor-group");
+    var drawer = groupEl.querySelector(".minor-drawer");
+    setDrawerOpen(groupEl, drawer.hidden);
+  });
+
+  $("viewMode").addEventListener("click", function (e) {
+    var b = e.target.closest("button");
+    if (!b) return;
+    allMode = b.dataset.mode === "all";
+    each($("viewMode").querySelectorAll("button"), function (btn) {
+      btn.setAttribute("aria-pressed", String(btn === b));
+    });
+    listEl.classList.toggle("show-all", allMode);
+    each(listEl.querySelectorAll(".minor-group"), function (g) {
+      setDrawerOpen(g, allMode);
+    });
+  });
+
+  /* Auto-expand minor drawer if user clicks an anchor link to a collapsed minor milestone */
+  var revealHashTarget = function (hash) {
+    if (!hash || hash.slice(0, 3) !== "#m-") return;
+    var target = document.getElementById(hash.slice(1));
+    if (!target) return;
+    var drawer = target.closest(".minor-drawer");
+    if (drawer && drawer.hidden) {
+      setDrawerOpen(drawer.closest(".minor-group"), true);
     }
   };
 
-  function gesture(m) {
-    var g = m.checkin.swipe, b = m.checkin.build;
-    addShot("checkin", full(m.id, g.before), "Today's app cards · " + b + ", Peach Rose");
-    addShot("checkin", full(m.id, g.after), "Card swiped left: the lock is revealed · " + b + ", Peach Rose");
-    return '<div class="gesture">' +
-      '<div class="g-text"><h4>Swipe to pause an app</h4>' +
-      "<p>Swipe one of today's cards to the left and a lock appears. Tap it to pause that app for 30 minutes, or hold it to pick another length. A swipe alone never blocks.</p>" +
-      '<button type="button" class="pill" data-swipe-toggle aria-pressed="false">Show the swipe</button></div>' +
-      '<div class="g-stage" data-swipe tabindex="0" role="img" aria-label="Today\'s app cards. Drag left, or use the button, to reveal the lock.">' +
-      '<span class="phone"><img class="shot on" src="' + thumb(m.id, g.before) + '" srcset="' + thumb(m.id, g.before) + " 360w, " + full(m.id, g.before) + ' 720w" sizes="(max-width: 639px) 80vw, 320px" width="360" height="800" loading="lazy" alt="">' +
-      '<img class="shot after" src="' + thumb(m.id, g.after) + '" srcset="' + thumb(m.id, g.after) + " 360w, " + full(m.id, g.after) + ' 720w" sizes="(max-width: 639px) 80vw, 320px" width="360" height="800" loading="lazy" alt="">' +
-      '<span class="hand" aria-hidden="true"></span></span></div></div>';
-  }
-
-  var compact = function (m) {
-    return '<div class="compact" id="m-' + esc(m.id) + '">' +
-      '<div class="c-text">' + head(m, "h3") + detailsHtml(m) + "</div>" +
-      '<div class="c-phones">' + (m.extras || []).slice(0, 3).map(function (e) { return fig(m, e, "", "(max-width: 639px) 46vw, 200px"); }).join("") + "</div></div>";
-  };
-
-  /* Major milestones get a layout of their own; runs of minor ones share a row. */
-  var flip = false, items = [], run = [];
-  var flush = function () {
-    if (!run.length) return;
-    items.push('<li class="ms minor n' + run.length + '">' + run.map(compact).join("") + "</li>");
-    run = [];
-  };
-  M.forEach(function (m) {
-    if (!(m.major && layouts[m.layout])) { run.push(m); return; }
-    flush();
-    items.push('<li class="ms major l-' + m.layout + '" id="m-' + esc(m.id) + '">' + layouts[m.layout](m, flip) + "</li>");
-    if (m.layout === "spotlight") flip = !flip;
+  document.addEventListener("click", function (e) {
+    var a = e.target.closest('a[href^="#m-"]');
+    if (a) revealHashTarget(a.getAttribute("href"));
   });
-  flush();
-  $("list").innerHTML = items.join("");
+  window.addEventListener("hashchange", function () { revealHashTarget(location.hash); });
+  if (location.hash) revealHashTarget(location.hash);
 
-  /* Theme switcher */
-  each(document.querySelectorAll(".themes"), function (box) {
-    var m = M.filter(function (x) { return x.layout === "themes"; })[0], cur = 0;
-    var base = galleries.timeline.findIndex(function (g) { return g.src === full(m.id, m.themes[0].file); });
-    box.addEventListener("click", function (e) {
-      var b = e.target.closest("[data-theme-i]");
+  /* ---------- Interactive Story Card Handlers ---------- */
+
+  /* 1. Latest card (#m-17) companion screen switcher */
+  each(document.querySelectorAll("[data-latest-card]"), function (card) {
+    var cur = 0;
+    var base = +card.dataset.zoomBase;
+    card.addEventListener("click", function (e) {
+      var b = e.target.closest("[data-v17]");
       if (b) {
-        cur = +b.dataset.themeI;
-        each(box.querySelectorAll("[data-theme-i]"), function (x) { x.setAttribute("aria-pressed", String(x === b)); });
-        each(box.querySelectorAll(".theme-stage .lead .shot"), function (im, i) {
+        cur = +b.dataset.v17;
+        each(card.querySelectorAll("[data-v17]"), function (x) { x.setAttribute("aria-pressed", String(x === b)); });
+        each(card.querySelectorAll(".v17-stage .shot"), function (im, i) {
           im.classList.toggle("on", i === cur);
-          if (i === cur) im.removeAttribute("aria-hidden"); else im.setAttribute("aria-hidden", "true");
+          if (i === cur) im.removeAttribute("aria-hidden");
+          else im.setAttribute("aria-hidden", "true");
         });
-        box.querySelector("[data-theme-cap]").textContent = m.themes[cur].name;
-        box.style.setProperty("--glow", m.themes[cur].swatch);
+        card.querySelector("[data-v17-cap]").textContent = b.dataset.cap;
       }
-      var z = e.target.closest("[data-theme-zoom]");
+      var z = e.target.closest("[data-v17-zoom]");
       if (z) openZoom("timeline", base + cur, z);
     });
   });
 
-  /* Reports tabs */
-  each(document.querySelectorAll(".tab-stage"), function (box) {
-    var m = M.filter(function (x) { return x.layout === "tabs"; })[0], cur = 0;
-    var base = galleries.timeline.findIndex(function (g) { return g.src === full(m.id, m.tabs[0].file); });
-    box.addEventListener("click", function (e) {
+  /* 2. Themes card (#m-08) palette swatches + secondary switcher */
+  each(document.querySelectorAll("[data-themes-card]"), function (card) {
+    var curTheme = 0;
+    var curEx = 0;
+    var themeBase = +card.dataset.themeBase;
+    var exBase = +card.dataset.ex08Base;
+    card.addEventListener("click", function (e) {
+      var tb = e.target.closest("[data-theme-i]");
+      if (tb) {
+        curTheme = +tb.dataset.themeI;
+        each(card.querySelectorAll("[data-theme-i]"), function (x) { x.setAttribute("aria-pressed", String(x === tb)); });
+        var themePhones = card.querySelectorAll("[data-theme-zoom] .shot");
+        each(themePhones, function (im, i) {
+          im.classList.toggle("on", i === curTheme);
+          if (i === curTheme) im.removeAttribute("aria-hidden");
+          else im.setAttribute("aria-hidden", "true");
+        });
+        card.querySelector("[data-theme-cap]").textContent = tb.dataset.name + " theme";
+      }
+      var eb = e.target.closest("[data-ex08-i]");
+      if (eb) {
+        curEx = +eb.dataset.ex08I;
+        each(card.querySelectorAll("[data-ex08-i]"), function (x) { x.setAttribute("aria-pressed", String(x === eb)); });
+        each(card.querySelectorAll("[data-ex08-zoom] .shot"), function (im, i) {
+          im.classList.toggle("on", i === curEx);
+          if (i === curEx) im.removeAttribute("aria-hidden");
+          else im.setAttribute("aria-hidden", "true");
+        });
+        card.querySelector("[data-ex08-cap]").textContent = eb.dataset.cap;
+      }
+      var tz = e.target.closest("[data-theme-zoom]");
+      if (tz) openZoom("timeline", themeBase + curTheme, tz);
+      var ez = e.target.closest("[data-ex08-zoom]");
+      if (ez) openZoom("timeline", exBase + curEx, ez);
+    });
+  });
+
+  /* 3. Reports card (#m-14) Week / Month / Year tabs */
+  each(document.querySelectorAll("[data-tabs-card]"), function (card) {
+    var cur = 0;
+    var base = +card.dataset.tabBase;
+    card.addEventListener("click", function (e) {
       var b = e.target.closest("[data-tab-i]");
       if (b) {
         cur = +b.dataset.tabI;
-        each(box.querySelectorAll("[data-tab-i]"), function (x) { x.setAttribute("aria-pressed", String(x === b)); });
-        each(box.querySelectorAll(".shot"), function (im, i) {
+        each(card.querySelectorAll("[data-tab-i]"), function (x) { x.setAttribute("aria-pressed", String(x === b)); });
+        each(card.querySelectorAll("[data-tab-zoom] .shot"), function (im, i) {
           im.classList.toggle("on", i === cur);
-          if (i === cur) im.removeAttribute("aria-hidden"); else im.setAttribute("aria-hidden", "true");
+          if (i === cur) im.removeAttribute("aria-hidden");
+          else im.setAttribute("aria-hidden", "true");
         });
+        card.querySelector("[data-tab-cap]").textContent = "Reports · " + b.dataset.lbl;
       }
       var z = e.target.closest("[data-tab-zoom]");
       if (z) openZoom("timeline", base + cur, z);
     });
   });
 
-  /* Mood selector */
-  each(document.querySelectorAll(".checkin"), function (box) {
-    var cur = 0, buttons = box.querySelectorAll("[data-mood-i]"), shots = box.querySelectorAll(".ci-main .shot");
-    var m = M.filter(function (x) { return x.layout === "checkin"; })[0];
-    var setMood = function (i) {
-      cur = i;
-      box.dataset.mood = m.checkin.moods[i].key;
-      each(buttons, function (b) { b.setAttribute("aria-pressed", String(+b.dataset.moodI === i)); });
-      each(shots, function (im, j) {
-        im.classList.toggle("on", j === i);
-        if (j === i) im.removeAttribute("aria-hidden"); else im.setAttribute("aria-hidden", "true");
-      });
-    };
-    box.addEventListener("click", function (e) {
-      var b = e.target.closest("[data-mood-i]");
-      if (b) { var i = +b.dataset.moodI; setMood(i === cur ? 0 : i); return; }
-      var z = e.target.closest("[data-mood-zoom]");
-      if (z) openZoom("checkin", cur, z);
-    });
-  });
+  /* 4. Daily Check-in & Swipe-to-Pause card (#m-12) */
+  each(document.querySelectorAll("[data-checkin-card]"), function (card) {
+    var curMood = 0;
+    var moodButtons = card.querySelectorAll("[data-mood-i]");
+    var moodShots = card.querySelectorAll("[data-mood-zoom] .shot");
+    var moodCap = card.querySelector("[data-mood-cap]");
 
-  /* Swipe-to-block demo: drag left reveals, drag right hides. */
-  each(document.querySelectorAll(".gesture"), function (box) {
-    var stage = box.querySelector("[data-swipe]"), btn = box.querySelector("[data-swipe-toggle]");
-    var open = false, sx = null, start = 0;
-    var set = function (p, animate) {
+    card.addEventListener("click", function (e) {
+      var mb = e.target.closest("[data-mood-i]");
+      if (mb) {
+        curMood = +mb.dataset.moodI;
+        each(moodButtons, function (x) { x.setAttribute("aria-pressed", String(x === mb)); });
+        each(moodShots, function (im, i) {
+          im.classList.toggle("on", i === curMood);
+          if (i === curMood) im.removeAttribute("aria-hidden");
+          else im.setAttribute("aria-hidden", "true");
+        });
+        moodCap.textContent = curMood === 0 ? "How did today feel?" : "Checked in: " + mb.textContent;
+        return;
+      }
+      var z = e.target.closest("[data-mood-zoom]");
+      if (z) openZoom("checkin", curMood, z);
+    });
+
+    /* Swipe-to-pause interactive phone */
+    var stage = card.querySelector("[data-swipe]");
+    var swipeBtns = card.querySelectorAll("[data-swipe-state]");
+    var swipeCap = card.querySelector("[data-swipe-cap]");
+    var open = false;
+    var sx = null;
+    var start = 0;
+
+    var setProgress = function (p, animate) {
       stage.classList.toggle("dragging", !animate);
       stage.style.setProperty("--p", p);
     };
-    var settle = function (o) {
-      open = o; set(o ? 1 : 0, true);
-      btn.setAttribute("aria-pressed", String(o));
-      btn.textContent = o ? "Swipe back" : "Show the swipe";
-      stage.setAttribute("aria-label", o ? "The card is swiped left and the lock is revealed." : "Today's app cards. Drag left, or use the button, to reveal the lock.");
-      box.classList.add("tried");
+
+    var settle = function (isOpen) {
+      open = isOpen;
+      setProgress(isOpen ? 1 : 0, true);
+      each(swipeBtns, function (b) {
+        b.setAttribute("aria-pressed", String((+b.dataset.swipeState === 1) === isOpen));
+      });
+      swipeCap.textContent = isOpen ? "Pause lock revealed (30m)" : "Drag card left to pause app";
     };
-    btn.addEventListener("click", function () { settle(!open); });
+
+    each(swipeBtns, function (b) {
+      b.addEventListener("click", function () {
+        settle(+b.dataset.swipeState === 1);
+      });
+    });
+
     stage.addEventListener("keydown", function (e) {
       if (e.key === "ArrowLeft") { settle(true); e.preventDefault(); }
       else if (e.key === "ArrowRight") { settle(false); e.preventDefault(); }
@@ -531,29 +967,35 @@
     stage.addEventListener("dragstart", function (e) { e.preventDefault(); });
     stage.addEventListener("pointerdown", function (e) {
       if (e.pointerType === "mouse") e.preventDefault();
-      sx = e.clientX; start = open ? 1 : 0;
+      sx = e.clientX;
+      start = open ? 1 : 0;
       if (stage.setPointerCapture) stage.setPointerCapture(e.pointerId);
     });
     stage.addEventListener("pointermove", function (e) {
       if (sx === null) return;
-      /* Snap between the two real states rather than blending them. */
-      var p = start + (sx - e.clientX) / 120;
-      set(p > (start ? 0.65 : 0.35) ? 1 : 0, true);
+      var p = start + (sx - e.clientX) / 100;
+      setProgress(p > (start ? 0.65 : 0.35) ? 1 : 0, true);
     });
-    var end = function (e) {
+    var endSwipe = function (e) {
       if (sx === null) return;
-      var dx = e.clientX - sx; sx = null;
+      var dx = e.clientX - sx;
+      sx = null;
       if (Math.abs(dx) < 6) { settle(!open); return; }
-      settle(start - dx / 120 > (start ? 0.65 : 0.35));
+      settle(start - dx / 100 > (start ? 0.65 : 0.35));
     };
-    stage.addEventListener("pointerup", end);
+    stage.addEventListener("pointerup", endSwipe);
     stage.addEventListener("pointercancel", function () { sx = null; settle(open); });
   });
 
-  /* ---------- Lightbox ---------- */
-  var dlg = $("zoom"), zg = "timeline", zi = 0, opener = null;
+  /* ---------- Fullscreen Lightbox ---------- */
+  var dlg = $("zoom");
+  var zg = "timeline";
+  var zi = 0;
+  var opener = null;
+
   function zoomTo(i) {
-    var g = galleries[zg];
+    var g = galleries[zg] || [];
+    if (!g.length) return;
     zi = (i + g.length) % g.length;
     $("zoomImg").src = g[zi].src;
     $("zoomImg").alt = g[zi].caption;
@@ -561,17 +1003,25 @@
     preload(g[(zi + 1) % g.length].src);
     preload(g[(zi - 1 + g.length) % g.length].src);
   }
+
   function openZoom(group, i, from) {
-    zg = group; opener = from;
+    zg = group;
+    opener = from;
     zoomTo(i);
-    if (dlg.showModal) dlg.showModal(); else dlg.setAttribute("open", "");
+    if (dlg.showModal) dlg.showModal();
+    else dlg.setAttribute("open", "");
     $("zoomClose").focus();
   }
+
   document.addEventListener("click", function (e) {
     var b = e.target.closest("[data-zoom][data-group]");
     if (b) openZoom(b.dataset.group, +b.dataset.zoom, b);
   });
-  var closeZoom = function () { dlg.close ? dlg.close() : dlg.removeAttribute("open"); };
+
+  var closeZoom = function () {
+    if (dlg.close) dlg.close();
+    else dlg.removeAttribute("open");
+  };
   dlg.addEventListener("close", function () { if (opener) opener.focus(); });
   $("zoomClose").addEventListener("click", closeZoom);
   $("zoomPrev").addEventListener("click", function () { zoomTo(zi - 1); });
@@ -581,11 +1031,26 @@
     if (e.key === "ArrowLeft") { zoomTo(zi - 1); e.preventDefault(); }
     else if (e.key === "ArrowRight") { zoomTo(zi + 1); e.preventDefault(); }
   });
+
   var zx = null;
   dlg.addEventListener("pointerdown", function (e) { zx = e.clientX; });
   dlg.addEventListener("pointerup", function (e) {
     if (zx === null) return;
-    var dx = e.clientX - zx; zx = null;
+    var dx = e.clientX - zx;
+    zx = null;
     if (Math.abs(dx) > 50) zoomTo(zi + (dx < 0 ? 1 : -1));
   });
+
+  /* Resilient retry on transient network/server burst failures */
+  document.addEventListener("error", function (e) {
+    var im = e.target;
+    if (!im || im.tagName !== "IMG" || !im.getAttribute("src")) return;
+    var tries = +(im.dataset.retry || 0);
+    if (tries >= 2) return;
+    im.dataset.retry = String(tries + 1);
+    var orig = im.getAttribute("src").split("?")[0];
+    setTimeout(function () {
+      im.src = orig + "?r=" + (tries + 1);
+    }, 250 * (tries + 1) + Math.floor(Math.random() * 200));
+  }, true);
 })();
