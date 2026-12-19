@@ -366,7 +366,7 @@ window.FT_MILESTONES = [
     screens: STD,
     extras: [
       { file: "block-screen", caption: "Block screen that suggests somewhere else to go" },
-      { file: "journey", caption: "Focus journey with weekly tiles" },
+      { file: "journey", caption: "Focus journey on a real phone, with a week of check-ins" },
       { file: "onboarding-1", caption: "Onboarding welcome with the hippo" }
     ]
   }
