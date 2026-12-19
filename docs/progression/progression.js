@@ -49,14 +49,90 @@
   var screen = 0, active = 1, sel = [0, M.length - 1];
   var pair = $("pair"), rail = $("rail");
 
-  $("tabs").innerHTML = S.map(function (s, i) {
+  var tour = window.FT_TOUR;
+  M.forEach(function (m) {
+    if (!tour[m.id]) tour[m.id] = [m.tag || m.title, "dashboard"];
+  });
+  var byId = function (id) { return M.find(function (m) { return m.id === id; }); };
+  var extra = window.FT_FEATURES.map(function (row) {
+    return { key: row[0], label: row[1], files: row[2] };
+  });
+  S = S.concat(extra);
+  var variants = {
+    dashboard: [["Today", "checkin-dashboard"], ["Checked in", "@peach-rose-dashboard"], ["Midnight", "home-yesterday"]],
+    block: [["Choose apps", "block-screen"], ["Saved alternatives", "@midnight-block"]],
+    themes: byId("08").themes.map(function (t) { return [t.name, t.file]; }).concat([["Sage", "@sage-dashboard"]]),
+    mood: byId("12").checkin.moods.map(function (m) { return [m.label, m.file]; }),
+    swipe: [["Before swipe", "swipe-before"], ["Lock revealed", "swipe-after"]],
+    preferred: [["Target", "preferred-usage-time"], ["Near", "@midnight-close-to-limit"], ["Over", "@midnight-over-limit-card"]],
+    welcome: [["Welcome", "onboarding-1"], ["Goals", "onboarding-3"], ["Permissions", "onboarding-5"]],
+    hours: [["Bars", "busiest-hours-bars"], ["Curve", "busiest-hours-curve"]],
+    reports: byId("14").tabs.map(function (t) { return [t.label, t.file]; })
+  };
+  var variant = "";
+  function options(key, m) {
+    if (key === "dashboard" && m.id !== "17") return [];
+    if (key === "reports" && m.id !== "14") return [];
+    if (key === "welcome" && m.id !== "09") return [];
+    return variants[key] || [];
+  }
+  function capture(m) {
+    var view = S[screen], key = view.key;
+    var file = (view.files || {})[m.id] || m.screens[key];
+    if (!file) return null;
+    var choices = options(key, m);
+    if (key === "dashboard" && m.id === "17") file = "checkin-dashboard";
+    var choice = choices.find(function (item) { return item[1] === variant; });
+    if (choice) file = choice[1];
+    var demo = /^(checkin-|swipe-)/.test(file);
+    var sample = file[0] === "@";
+    var src = sample ? "img/examples/" + file.slice(1) + ".png" : full(demo ? "12" : m.id, file);
+    var name = choices.find(function (item) { return item[1] === file; });
+    var note = sample ? "Example · build unknown" : demo ? "Peach Rose · dev 139 demo" :
+      key === "dashboard" ? "Midnight · Yesterday" : view.label;
+    return { src: src, note: note, file: file, choices: choices,
+      caption: view.label + (name ? " · " + name[0] : "") + (note === view.label ? "" : " · " + note) +
+        (sample || demo ? "" : " · " + fmtDate(m.date, true) + " · " + m.build) };
+  }
+  function showScreen(key) {
+    screen = S.findIndex(function (view) { return view.key === key; });
+    variant = "";
+  }
+  var menu = $("features");
+  var smallViewport = window.matchMedia("(max-width: 879px)");
+  function fillMenu() {
+    menu.length = 1;
+    (smallViewport.matches ? S : extra).forEach(function (item) { menu.add(new Option(item.label, item.key)); });
+    menu.value = smallViewport.matches || S[screen].files ? S[screen].key : "";
+  }
+  fillMenu();
+  smallViewport.addEventListener("change", fillMenu);
+  menu.onchange = function () {
+    if (!menu.value) return;
+    showScreen(menu.value);
+    if (!capture(M[sel[active]])) {
+      var ids = M.map(function (m, i) { return capture(m) ? i : -1; }).filter(function (i) { return i >= 0; });
+      setBuild(active, active ? ids[ids.length - 1] : ids[0]);
+      return;
+    }
+    render(true);
+  };
+  $("variants").onclick = function (e) {
+    var button = e.target.closest("button");
+    if (!button) return;
+    variant = button.dataset.file;
+    render(true);
+    $("variants").querySelector('[aria-pressed="true"]').focus({preventScroll:true});
+  };
+
+  $("tabs").innerHTML = S.slice(0, 4).map(function (s, i) {
     return '<button type="button" data-screen="' + i + '" aria-pressed="' + (i === 0) + '">' + esc(s.label) + "</button>";
   }).join("");
 
   rail.innerHTML = M.map(function (m, i) {
     return '<li><button type="button" data-build="' + i + '" class="' + (m.major ? "major" : "") + '">' +
       '<span class="r-date">' + esc(fmtDate(m.date)) + "</span>" +
-      '<span class="r-title">' + esc(m.title) + "</span>" +
+      '<span class="r-title">' + esc(tour[m.id][0]) + "</span>" +
       '<span class="r-marks"><span class="mk mk0">Before</span><span class="mk mk1">After</span></span></button></li>';
   }).join("");
 
@@ -83,7 +159,7 @@
     var back = front === imgs[0] ? imgs[1] : imgs[0];
     box.querySelector(".missing").hidden = !!src;
     if (!src) { each(imgs, function (im) { im.classList.remove("on"); im.removeAttribute("src"); }); shownSrc[s] = null; return; }
-    if (shownSrc[s] === src) return;
+    if (shownSrc[s] === src) { front.alt = alt; return; }
     shownSrc[s] = src;
     var swap = function () {
       if (shownSrc[s] !== src) return;
@@ -96,25 +172,49 @@
     else { back.onload = swap; back.src = src; if (back.complete && back.naturalWidth) { back.onload = null; swap(); } }
   }
 
+  // Skip gaps when stepping through a single screen. A rail selection
+  // can still land on a build whose opposite side lacks that feature.
+  function nextIndex(side, direction) {
+    var i = sel[side] + direction;
+    while (M[i] && !capture(M[i])) i += direction;
+    return M[i] ? i : sel[side];
+  }
+
   function render(announce) {
     var key = S[screen].key;
+    menu.value = smallViewport.matches || S[screen].files ? key : "";
+    var current = capture(M[sel[active]]);
+    var controls = (narrow.matches || (current && current.choices.length)) ? current : capture(M[sel[1-active]]);
+    $("variants").innerHTML = controls ? controls.choices.map(function (v) {
+      return '<button type="button" data-file="' + esc(v[1]) + '" aria-pressed="' +
+        (controls.file === v[1]) + '">' + esc(v[0]) + '</button>';
+    }).join("") : "";
     pair.dataset.active = active;
     [0, 1].forEach(function (s) {
-      var m = M[sel[s]], file = m.screens && m.screens[key], box = sides[s];
-      var label = S[screen].label + " · " + fmtDate(m.date, true) + " · " + m.build;
-      setImage(s, file ? full(m.id, file) : null, label);
+      var m = M[sel[s]], shot = capture(m), box = sides[s];
+      var label = shot ? shot.caption : S[screen].label + " · No capture for this build";
+      if (!shot && S[screen].files && m.id < Object.keys(S[screen].files).sort()[0]) {
+        label = S[screen].label + " · No earlier capture";
+      }
+      var missing = box.querySelector(".missing");
+      if (!shot) {
+        missing.innerHTML = '<strong>' + esc(S[screen].label) + '</strong><span>No capture for ' +
+          esc(fmtDate(m.date)) + '.</span>';
+      }
+      box.querySelector(".stage").setAttribute("aria-disabled", String(!shot));
+      setImage(s, shot && shot.src, label);
       box.querySelector(".side-date").textContent = fmtDate(m.date, true);
       box.querySelector(".side-build").textContent = m.build;
       var a = box.querySelector(".side-title a");
-      a.textContent = m.title;
+      a.textContent = shot ? shot.note : "View " + tour[m.id][0] + " in the timeline";
       a.href = "#m-" + m.id;
-      box.querySelector(".stage").setAttribute("aria-label", (s ? "After: " : "Before: ") + label + ". Enlarge. Arrow keys change the build.");
-      box.querySelector('[data-step="-1"]').disabled = sel[s] === 0;
-      box.querySelector('[data-step="1"]').disabled = sel[s] === M.length - 1;
+      box.querySelector(".stage").setAttribute("aria-label", (s ? "After: " : "Before: ") + label + (shot ? ". Enlarge." : "") + " Arrow keys change the build.");
+      box.querySelector('[data-step="-1"]').disabled = nextIndex(s, -1) === sel[s];
+      box.querySelector('[data-step="1"]').disabled = nextIndex(s, 1) === sel[s];
       box.classList.toggle("active", s === active);
       [sel[s] - 1, sel[s] + 1].forEach(function (j) {
-        var n = M[j], f = n && n.screens && n.screens[key];
-        if (f) preload(full(n.id, f));
+        var n = M[j], f = n && capture(n);
+        if (f) preload(f.src);
       });
     });
     each($("tabs").children, function (b) { b.setAttribute("aria-pressed", String(+b.dataset.screen === screen)); });
@@ -128,36 +228,47 @@
     });
     var cur = rail.querySelector('[aria-current="true"]');
     if (cur && rail.scrollWidth > rail.clientWidth + 4) {
-      rail.scrollTo({ left: cur.parentNode.offsetLeft - rail.clientWidth / 2 + cur.clientWidth / 2, behavior: reduceMotion ? "auto" : "smooth" });
+      rail.scrollTo({ left: rail.scrollLeft + cur.getBoundingClientRect().left - rail.getBoundingClientRect().left - (rail.clientWidth - cur.clientWidth) / 2, behavior: reduceMotion ? "auto" : "smooth" });
     }
     if (announce) {
       var m = M[sel[active]];
-      $("announce").textContent = (active ? "After: " : "Before: ") + fmtDate(m.date, true) + ", " + m.build + ", " + m.title;
+      $("announce").textContent = (active ? "After: " : "Before: ") + fmtDate(m.date, true) + ", " + m.build + ", " + (current ? current.caption : "No capture");
     }
   }
-  var setBuild = function (s, i) { sel[s] = Math.max(0, Math.min(M.length - 1, i)); active = s; render(true); };
+  function setBuild(s, i) {
+    sel[s] = Math.max(0, Math.min(M.length - 1, i));
+    active = s;
+    if (sel[0] > sel[1]) {
+      sel.reverse();
+      active = 1 - s;
+    }
+    render(true);
+  }
 
   $("tabs").addEventListener("click", function (e) {
     var b = e.target.closest("button"); if (!b) return;
-    screen = +b.dataset.screen; render(false);
+    showScreen(S[+b.dataset.screen].key); render(true);
   });
   $("sides").addEventListener("click", function (e) {
     var b = e.target.closest("button"); if (!b) return;
     active = +b.dataset.side; render(true);
   });
   rail.addEventListener("click", function (e) {
-    var b = e.target.closest("button"); if (b) setBuild(active, +b.dataset.build);
+    var b = e.target.closest("button"); if (!b) return;
+    var index = +b.dataset.build;
+    showScreen(tour[M[index].id][1]);
+    setBuild(active, index);
   });
   each(sides, function (box, s) {
     box.addEventListener("click", function (e) {
       var st = e.target.closest(".step");
-      if (st) { setBuild(s, sel[s] + +st.dataset.step); return; }
+      if (st) { setBuild(s, nextIndex(s, +st.dataset.step)); return; }
       if (s !== active && !narrow.matches) { active = s; render(false); }
     });
     var stage = box.querySelector(".stage");
     stage.addEventListener("keydown", function (e) {
-      if (e.key === "ArrowLeft") { setBuild(s, sel[s] - 1); e.preventDefault(); }
-      else if (e.key === "ArrowRight") { setBuild(s, sel[s] + 1); e.preventDefault(); }
+      if (e.key === "ArrowLeft") { setBuild(s, nextIndex(s, -1)); e.preventDefault(); }
+      else if (e.key === "ArrowRight") { setBuild(s, nextIndex(s, 1)); e.preventDefault(); }
     });
     /* Swipe: on a phone-width screen it flips Before/After, elsewhere it steps the build. */
     var sx = null, sy = 0, swiped = false;
@@ -168,7 +279,7 @@
       if (Math.abs(dx) > 40 && Math.abs(dx) > Math.abs(dy)) {
         swiped = true;
         if (narrow.matches) { active = dx < 0 ? 1 : 0; render(true); }
-        else setBuild(s, sel[s] + (dx < 0 ? 1 : -1));
+        else setBuild(s, nextIndex(s, dx < 0 ? 1 : -1));
       }
     });
     stage.addEventListener("pointercancel", function () { sx = null; });
@@ -177,17 +288,23 @@
       if (swiped) { swiped = false; return; }
       if (s !== active && !narrow.matches) { active = s; render(false); }
       /* Fullscreen with build navigation for this screen. */
-      var key = S[screen].key, list = [], start = 0;
+      if (!capture(M[sel[s]])) return;
+      var list = [], start = 0;
       M.forEach(function (m, i) {
-        var f = m.screens && m.screens[key];
+        var f = capture(m);
         if (!f) return;
         if (i === sel[s]) start = list.length;
-        list.push({ src: full(m.id, f), caption: S[screen].label + " · " + fmtDate(m.date, true) + " · " + m.build + " · " + m.title });
+        if (list.some(function (x) { return x.src === f.src; })) {
+          if (i === sel[s]) start = list.findIndex(function (x) { return x.src === f.src; });
+          return;
+        }
+        list.push({ src: f.src, caption: f.caption });
       });
       galleries.explore = list;
       openZoom("explore", start, stage);
     });
   });
+  narrow.addEventListener("change", function () { render(false); });
   render(false);
 
   /* Hippo follows the colour scheme. */
@@ -219,10 +336,15 @@
   var layouts = {
     spotlight: function (m, flip) {
       var ex = m.extras || [];
+      if (m.id === "17") ex = [{ demo: true }].concat(ex);
       return '<div class="spot' + (flip ? " flip" : "") + '">' +
         '<div class="spot-text">' + head(m, "h3") + detailsHtml(m) + "</div>" +
         '<div class="spot-phones n' + Math.min(ex.length, 3) + '">' +
-        ex.slice(0, 3).map(function (e, i) { return fig(m, e, i ? "" : "lead", "(max-width: 639px) 70vw, 320px"); }).join("") +
+        ex.map(function (e, i) {
+          if (e.demo) return '<figure class="lead">' +
+          phone({group:"timeline", id:"12", file:"checkin-dashboard", caption:"Today · Peach Rose · dev 139"}) +
+          '<figcaption>Today · Peach Rose · dev 139</figcaption></figure>';
+          return fig(m, e, i ? "" : "lead", "(max-width: 639px) 70vw, 320px"); }).join("") +
         "</div></div>";
     },
     wide: function (m) {

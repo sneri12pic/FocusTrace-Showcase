@@ -357,3 +357,59 @@ dialog#zoom::backdrop { background: rgb(3 5 9 / .92); }
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { transition-duration: .01ms !important; animation: none !important; }
 }
+
+
+/* Keep feature names and the active screen visible on narrow displays. */
+.tools, #variants { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+.tools select, #variants button {
+  color: var(--ink); background: var(--raised); border: 1px solid var(--line);
+  font: inherit; font-size: 14px; padding: 9px 13px; border-radius: 22px; cursor: pointer;
+}
+#variants { justify-content: center; position: relative; z-index: 2; }
+#variants:not(:empty) { margin: 0 0 14px; }
+#variants [aria-pressed=true] { background: var(--peach); color: #291818; }
+.rail .r-title { display: block; white-space: normal; overflow: visible; }
+.side-title { order: -1; font-size: 13px; }
+.side-head { order: -2; }
+.side-title a { color: var(--muted); }
+.stage[aria-disabled=true] { cursor: default; }
+.explore { padding-top: 36px; }
+.peek { top: -27px; left: 36%; width: 78px; }
+@media (max-width: 1099px) {
+  .peek { left: auto; right: 12px; top: -42px; }
+  .explore-grid { grid-template-columns: minmax(0,1fr); }
+  .rail button { gap: 1px; padding: 6px 12px; }
+  .rail .r-title { font-size: 13px; }
+}
+@media (max-width: 879px) {
+  .peek { display: none; }
+  .tools { width: 100%; }
+  .explore .screens { display: none; }
+  .tools select { width: 100%; }
+  .tools select { flex: auto; }
+  .hero { padding-top: 16px; }
+  .hero-row { gap: 6px; }
+  .explore { padding-top: 16px; }
+  .side { gap: 7px; }
+}
+@media (max-width: 639px) {
+  .hero h1 { font-size: 27px; }
+  .hero .eyebrow { margin-bottom: 4px; }
+  .explore-head h2 { font-size: 22px; margin-bottom: 6px; }
+  .explore-head { margin-bottom: 10px; }
+  .explore .sides { position: static; }
+  .rail .r-marks { display: none; }
+}
+@media (min-width: 880px) and (max-width: 1199px) {
+  .peek { display: none; }
+}
+.compact, .c-phones { min-width: 0; max-width: 100%; }
+.stage[aria-disabled=true] .phone { border: 1px dashed var(--line); box-shadow: none; }
+.stage .missing:not([hidden]) { align-content: center; gap: 6px; background: var(--raised); }
+.missing strong { font-size: 21px; color: var(--ink); }
+@media (min-width: 1100px) {
+  #m-17 .spot-phones { display: grid; grid-template-columns: repeat(2, minmax(0, 235px)); }
+  #m-17 .spot-phones figure { width: 100%; }
+  #m-17 .spot { align-items: start; }
+  #m-17 .spot-text { position: sticky; top: calc(var(--bar) + 32px); }
+}
