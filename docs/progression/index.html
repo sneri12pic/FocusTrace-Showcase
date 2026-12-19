@@ -1,0 +1,110 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>FocusTrace · Product evolution</title>
+<meta name="description" content="Seventeen builds of FocusTrace, a local-first screen-time app for Android, from August to December 2026. Every screenshot uses the same simulated usage data, so the changes are directly comparable.">
+<meta name="color-scheme" content="dark light">
+<meta name="theme-color" content="#070a10" media="(prefers-color-scheme: dark)">
+<meta name="theme-color" content="#f5f7fa" media="(prefers-color-scheme: light)">
+<meta property="og:title" content="FocusTrace · Product evolution">
+<meta property="og:description" content="Watch a screen-time app mature over 17 builds, from v1.0.5 to dev 139.">
+<meta property="og:image" content="https://sneri12pic.github.io/FocusTrace-Showcase/progression/img/full/17-home-yesterday.webp">
+<link rel="icon" href="img/icon.png">
+<link rel="stylesheet" href="progression.css">
+</head>
+<body>
+<a class="skip" href="#timeline">Skip to the timeline</a>
+
+<header class="top">
+  <div class="wrap bar">
+    <a class="brand" href="https://github.com/sneri12pic/FocusTrace-Showcase">
+      <img src="img/icon.png" width="32" height="32" alt="">
+      <span>FocusTrace</span>
+    </a>
+    <a class="back" href="https://github.com/sneri12pic/FocusTrace-Showcase">← Back to the showcase</a>
+  </div>
+</header>
+
+<main>
+  <section class="hero">
+    <div class="wrap hero-grid">
+      <div class="hero-text">
+        <p class="eyebrow">Product evolution · Aug to Dec 2026</p>
+        <h1>Watching a screen-time app grow up, one build at a time</h1>
+        <p class="lede">FocusTrace began as a way to see where your phone time goes. Over four months it became a calm digital wellbeing app that combines awareness, gentle interventions, reflection and personal progress.</p>
+        <p class="lede">Every screenshot here was taken on the same emulator, with the same simulated usage day, so what changes between builds is the app, not the data.</p>
+        <p class="jump"><a href="#compare">Compare a screen across builds</a> <a href="#timeline">Read the timeline</a></p>
+      </div>
+      <div class="pair" id="pair"></div>
+    </div>
+  </section>
+
+  <section class="compare" id="compare" aria-labelledby="compare-title">
+    <div class="wrap">
+      <h2 id="compare-title">Scrub one screen through every build</h2>
+      <p class="sub">Pick a screen, then drag the slider, tap a date, swipe the phone or use the arrow keys.</p>
+      <div class="screen-tabs" id="tabs" role="group" aria-label="Screen to compare"></div>
+      <div class="compare-grid">
+        <div class="phone-stage" id="stage" tabindex="0" aria-label="Screenshot. Use left and right arrow keys to change build.">
+          <div class="phone">
+            <img id="cmpA" class="shot on" alt="" width="720" height="1600">
+            <img id="cmpB" class="shot" alt="" width="720" height="1600" aria-hidden="true">
+            <div class="missing" id="cmpMissing" hidden>Not in this build yet</div>
+          </div>
+        </div>
+        <div class="controls">
+          <label class="slider-label" for="slider">Build</label>
+          <input type="range" id="slider" min="0" step="1" value="0">
+          <div class="rail" id="rail" role="group" aria-label="Builds"></div>
+          <div class="step-buttons">
+            <button type="button" id="prev">← Older</button>
+            <button type="button" id="next">Newer →</button>
+          </div>
+        </div>
+        <div class="now" aria-live="polite">
+          <p class="now-date" id="nowDate"></p>
+          <p class="now-build" id="nowBuild"></p>
+          <h3 id="nowTitle"></h3>
+          <p id="nowSummary"></p>
+          <a id="nowLink" href="#">Read this milestone</a>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <section class="timeline" id="timeline" aria-labelledby="timeline-title">
+    <div class="wrap">
+      <h2 id="timeline-title">The timeline</h2>
+      <p class="sub">Each milestone shows what changed, and for the bigger ones, the problem it answered and why it was built that way. Screens that were new in a build are outlined. Tap any screenshot to enlarge it.</p>
+      <ol class="milestones" id="list"></ol>
+    </div>
+  </section>
+</main>
+
+<footer class="foot">
+  <div class="wrap">
+    <h2>How these screenshots were made</h2>
+    <p>Each build was installed fresh on the same Android 14 emulator (1080 × 2400) and loaded with one synthetic database: 14 made-up days of usage for YouTube, Chrome, Gmail, Messages, Maps, Photos, YouTube Music and Calendar. The dashboard shows the same seeded day in every build. No real usage data was used. Builds came from saved APKs or were rebuilt from their commit, as each milestone notes. The default Midnight theme is shown unless a caption says otherwise.</p>
+    <p>Dates are when a build was made in development, not public release dates. Pull request numbers refer to the private source repository and are kept as historical references. Measurements quoted here come from the <a href="https://github.com/sneri12pic/FocusTrace-Showcase/blob/main/docs/engineering.md">engineering case studies</a>.</p>
+    <p class="fine"><a href="https://github.com/sneri12pic/FocusTrace-Showcase">FocusTrace showcase</a> · Copyright © 2026 Stepan Demianenko. All rights reserved. Screenshots, the FocusTrace name, the Quiet Path logo and the illustrations may not be reused. See the <a href="https://github.com/sneri12pic/FocusTrace-Showcase/blob/main/LICENSE">licence</a>.</p>
+  </div>
+</footer>
+
+<dialog id="zoom" aria-label="Enlarged screenshot">
+  <figure>
+    <img id="zoomImg" alt="">
+    <figcaption id="zoomCap"></figcaption>
+  </figure>
+  <button type="button" class="z-prev" id="zoomPrev" aria-label="Previous screenshot">‹</button>
+  <button type="button" class="z-next" id="zoomNext" aria-label="Next screenshot">›</button>
+  <button type="button" class="z-close" id="zoomClose" aria-label="Close">×</button>
+</dialog>
+
+<noscript><p class="wrap">This page needs JavaScript to show the timeline. The screenshots are also in the <a href="https://github.com/sneri12pic/FocusTrace-Showcase">showcase repository</a>.</p></noscript>
+
+<script src="milestones.js"></script>
+<script src="progression.js"></script>
+</body>
+</html>
