@@ -4,7 +4,7 @@ A high-level view of how FocusTrace is put together. Internal module names, sche
 
 ## Principles
 
-1. **Local-first.** All usage history, settings and rules live in a SQLite database on the device. The app works fully offline.
+1. **Local-first.** Usage history, check-ins, settings and rules live in a SQLite database on the device. The Android side keeps its own small local stores, for example for short video counts. The app works fully offline.
 2. **Enforcement never depends on the UI.** Nudges, breaks and blocks are decided by a native Android service. They keep working when the Flutter interface is closed, after a reboot and after an app update.
 3. **One source of truth per piece of state.** The Flutter app owns history, settings and rules. Android keeps a synced copy of the rules only so it can enforce them without starting the UI.
 4. **Small surface area.** Few dependencies, plain models, and a layered structure where dependencies point inwards.
@@ -28,11 +28,13 @@ flowchart TB
         direction TB
         U["Usage reader (UsageStats)"]
         E["Foreground enforcement service"]
+        A["Accessibility service, optional: Reels and Shorts"]
         B["Block screen and break screen"]
         O["Edge nudges and awareness card"]
         W["Background jobs: daily snapshots, reminders, widget"]
         X["Boot and update receiver"]
         E --> B
+        A --> B
         E --> O
         X --> E
     end
@@ -52,7 +54,7 @@ flowchart TB
 | Application services | Daily aggregation, trends, report generation |
 | Repositories | The boundary between app logic and storage or platform code |
 | Data sources | SQLite access and Android platform channels |
-| Android native | Usage tracking, enforcement, overlays, block and break screens, background work |
+| Android native | Usage tracking, enforcement, optional Reels and Shorts blocking and counting, overlays, block and break screens, background work |
 
 The block screen and break screen are Flutter screens running in their own lightweight Android activities, so they share the themes and translations of the main app while being launched by the native service.
 
@@ -85,8 +87,10 @@ sequenceDiagram
 
 - Usage is stored as per-app daily totals and usage intervals. Raw Android event streams are processed in memory and not stored.
 - Restriction events (a block shown, an unblock) are recorded locally for reports and the journey.
-- Backups are JSON files the user saves and controls. Device-local recovery metadata is never included in a backup.
-- The first release makes no network requests for user data.
+- The optional Accessibility service runs only in Instagram, YouTube and TikTok. It checks which screen is open and how far the user scrolls, and stores hourly counts, times counting was off and block times, never captions, names or messages.
+- Exported backups are JSON files the user saves and controls. They leave out device-local recovery metadata and short video counts.
+- Android's own backup and phone transfer may copy the app's data. Short video counts are excluded.
+- The app makes no network connections of its own. See the [Privacy Policy](https://stepandemianenko.dev/focustrace/privacy).
 
 ## Experimental and unreleased
 
