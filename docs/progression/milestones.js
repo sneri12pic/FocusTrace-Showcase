@@ -65,7 +65,7 @@ window.FT_MILESTONES = [
       why: "Every fix stays covered by a test, so later work can't quietly bring the bug back."
     },
     screens: STD,
-    extras: [{ file: "settings-2", caption: "Settings: data stays on the phone, with export and import" }]
+    extras: [{ file: "settings-2", caption: "Settings: data stored on the phone, with export and import" }]
   },
   {
     id: "02",

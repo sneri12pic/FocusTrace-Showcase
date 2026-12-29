@@ -100,8 +100,9 @@ All timings come from sequential experiments on one physical Android phone (Sams
 
 - One SQLite database with versioned migrations; a schema change requires a migration test.
 - Portable JSON backup and restore. Every row of a backup is validated before the first write, so a rejected file changes nothing.
-- Device-specific recovery metadata never travels in a backup.
-- No analytics or advertising SDKs.
+- Device-specific recovery metadata never travels in an exported backup.
+- Short video counts are left out of exported files and of Android's own backup.
+- No analytics or advertising SDKs, and no network connections of the app's own.
 
 ---
 

@@ -9,6 +9,7 @@ Product milestones for FocusTrace. Dates are when work was completed in developm
 - Take a break: an optional reminder after a long continuous session in chosen apps.
 - New block screen that offers alternatives, used for every type of block.
 - Quick block: swipe an app card to pause it.
+- Optional Reels and Shorts blocking and short video counts, through Android's Accessibility service.
 - Opt-in reminders with quiet hours and a daily cap.
 - Reports redesigned with week, month, year and custom ranges, peak usage and a usage breakdown.
 - Screen time patterns timeline with per-app highlighting.

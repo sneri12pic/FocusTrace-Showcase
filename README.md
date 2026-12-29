@@ -73,7 +73,7 @@ Most screen-time tools treat the phone as something to fight: hard locks, streak
 
 FocusTrace starts from a different question: what would help you use your phone the way you actually want to? It shows your usage honestly, lets you decide what "too much" means for you, and nudges gently before it ever blocks. Blocking is there when you ask for it, never as the default.
 
-Everything runs on the phone. There is no account and nothing is uploaded.
+Tracking, nudges and blocking run on the phone. There is no account and no cloud sync, and FocusTrace sends nothing to the developer.
 
 ## What it does
 
@@ -88,6 +88,7 @@ Everything runs on the phone. There is no account and nothing is uploaded.
 - Preferred usage time: a soft daily target for an app or category. An amber screen edge appears when you are close, a red one once you are past it. Nothing is blocked.
 - An awareness card when you open an app that is near or over its preferred time.
 - Restrictions when you want them: immediate blocks, schedules, daily limits and routines that share one daily allowance across several apps, with a choice of how hard it is to unblock.
+- Optional Reels and Shorts blocking, and short video counts for Instagram, YouTube and TikTok, through Android's Accessibility service.
 - Quick block: swipe an app card to pause it for a while.
 - A block screen that suggests somewhere else to go instead of just saying no.
 - Take a break: an optional reminder after a long continuous session in the apps you care about.
@@ -190,7 +191,7 @@ Read more in [docs/design-philosophy.md](docs/design-philosophy.md).
 |---|---|
 | App UI | Flutter (Dart), Material 3, Riverpod |
 | Local storage | SQLite with versioned schema migrations |
-| Android integration | Kotlin: UsageStats tracking, a foreground enforcement service, block and break screens, overlays, WorkManager jobs, home screen widget |
+| Android integration | Kotlin: UsageStats tracking, a foreground enforcement service, block and break screens, overlays, an optional Accessibility service for Reels and Shorts, WorkManager jobs, home screen widget |
 | Localisation | Flutter ARB localisation, 7 languages |
 | Quality | Flutter unit and widget tests, Android JVM unit tests, Android lint, CI on every push |
 
@@ -238,12 +239,13 @@ Case studies with constraints, trade-offs and limits: [docs/engineering.md](docs
 
 ## Privacy
 
-- Usage data is stored only on your phone, in a local database.
-- No account, no analytics, no ads, nothing uploaded.
-- FocusTrace reads which apps you used and for how long. It does not read screen content, messages, keystrokes, browser history or the clipboard.
-- You can export a backup, and clear all local data, at any time.
+- No account, no cloud sync, no analytics, no ads. FocusTrace makes no network connections of its own and sends nothing to the developer.
+- Usage data is stored on your phone. It leaves only if you export it, if Android's own backup or phone transfer copies it, or if you write to us.
+- FocusTrace reads which apps you used and for how long.
+- Blocking Reels and Shorts and counting short videos use Android's Accessibility service. It is optional, works only in Instagram, YouTube and TikTok, and checks which screen is open and how far you scroll. It does not save captions, names, messages or anything you type.
+- You can export a backup and delete your local data at any time.
 
-More in [docs/privacy.md](docs/privacy.md).
+**[Privacy Policy](https://stepandemianenko.dev/focustrace/privacy)** · **[Terms of Use](https://stepandemianenko.dev/focustrace/terms)** · [Overview](docs/privacy.md)
 
 ## Status
 
